@@ -20,7 +20,7 @@ MODE = REPO / "modes" / "discover.md"
 LOCALIZATION = REPO / "references" / "report-localization.md"
 FINDING_CODES = REPO / "references" / "discover" / "finding-codes.md"
 OWN_LANGS = ("zh", "en")
-ROUTED_LANGS = ("ja", "ko", "es")
+ROUTED_LANGS = ("ja", "ko", "es", "nl", "de", "fr")
 
 
 def text():

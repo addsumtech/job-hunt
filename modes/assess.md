@@ -162,6 +162,19 @@ contract). Use one language throughout; the gate accepts these exact labels:
 | Required disclaimer anchor | `結果を予測するものではありません` | `결과를 예측하는 것이 아닙니다` | `no es una predicción del resultado` |
 | Stale-review banner | `再確認期限を過ぎています` | `재검토 기한이 지났습니다` | `ha vencido la fecha de revisión` |
 
+Dutch, German and French follow every rule this file gives for Japanese, Korean and
+Spanish, with these labels (`count_coverage.py --lang nl|de|fr`):
+
+| Element | nl | de | fr |
+|---|---|---|---|
+| Blockers heading | `## Harde blokkades` | `## Harte Ausschlusskriterien` | `## Critères éliminatoires` |
+| Next-action heading | `## Wat je in plaats daarvan kunt doen` | `## Was Sie stattdessen tun können` | `## Que faire à la place` |
+| Acceptance column | `Acceptatiecriterium` | `Abnahmekriterium` | `Critère d'acceptation` |
+| Deliverable column | `Op te leveren resultaat` | `Ergebnis` | `Livrable` |
+| Verdict marker, emitted by count_coverage | `sollicitatieadvies:` | `Bewerbungsempfehlung:` | `recommandation de candidature :` |
+| Required disclaimer anchor | `geen voorspelling van de uitkomst` | `keine Vorhersage des Ergebnisses` | `pas une prévision du résultat` |
+| Stale-review banner | `voorbij de herzieningsdatum` | `Prüfdatum überschritten` | `date de révision dépassée` |
+
 **Write the answer down, in the two §6 fields built for it.** What the posting demands
 goes in `stated_conditions` (a `type`, a `stance`, and an evidence ref to the JD block
 it came from); what the user told you goes in `declared_work_status` — their own words
@@ -273,7 +286,7 @@ Row rules, enforced by `check_assessment.py`:
 
 ## 7. Countable facts, no score
 
-Run `python3 scripts/count_coverage.py --workspace <ws> --lang <user language>` (zh|en|ja|ko|es;
+Run `python3 scripts/count_coverage.py --workspace <ws> --lang <user language>` (zh|en|ja|ko|es|nl|de|fr;
 the default is zh, while `consistency.py` defaults to en, so always pass it) and paste its block verbatim
 into `fit-assessment.md` inside a fence. It is the **only** counting path; a second
 number written by hand will fail the gate.
@@ -287,7 +300,7 @@ number written by hand will fail the gate.
 ```
 
 The block follows the **user's** language, not the market's. `count_coverage.py`
-supports `--lang zh|en|ja|ko|es`; the [language contract](../references/report-localization.md)
+supports `--lang zh|en|ja|ko|es|nl|de|fr`; the [language contract](../references/report-localization.md)
 provides the corresponding required report text. The English block uses English
 labels:
 

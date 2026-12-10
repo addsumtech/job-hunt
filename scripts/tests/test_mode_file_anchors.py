@@ -121,7 +121,7 @@ def _cases():
 # only in those three languages is taught there, and the route itself is pinned
 # below so the mode file cannot drop it and leave the literals unreachable.
 ROUTED_LOCALES = {
-    "discover": ("references/report-localization.md", ("ja", "ko", "es")),
+    "discover": ("references/report-localization.md", ("ja", "ko", "es", "nl", "de", "fr")),
 }
 ROUTE_SENTENCE = ("Writing the shortlist in Japanese, Korean or Spanish: read "
                   "`references/report-localization.md`")

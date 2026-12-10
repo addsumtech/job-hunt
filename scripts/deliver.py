@@ -93,6 +93,15 @@ MODE_FOLDERS_BY_LANG = {
     "es": {"discover": "Búsqueda de empleo", "assess": "Evaluación de la oferta",
            "apply": "Paquete de candidatura", "interview": "Entrevista simulada",
            "prepare": "Plan de preparación", "": "Otras entregas"},
+    "nl": {"discover": "Vacatures zoeken", "assess": "Vacaturebeoordeling",
+           "apply": "Sollicitatiepakket", "interview": "Proefgesprek",
+           "prepare": "Voorbereidingsplan", "": "Overige levering"},
+    "de": {"discover": "Stellensuche", "assess": "Bewertung der Stellenanzeige",
+           "apply": "Bewerbungsunterlagen", "interview": "Probeinterview",
+           "prepare": "Vorbereitungsplan", "": "Sonstige Lieferung"},
+    "fr": {"discover": "Recherche d'emploi", "assess": "Évaluation de l'offre",
+           "apply": "Dossier de candidature", "interview": "Entretien simulé",
+           "prepare": "Plan de préparation", "": "Autres livrables"},
     "ja": {"discover": "求人探し", "assess": "求人評価", "apply": "応募書類一式",
            "interview": "模擬面接", "prepare": "面接準備プラン", "": "その他"},
     "ko": {"discover": "채용 탐색", "assess": "공고 평가", "apply": "지원 서류 일체",
@@ -198,6 +207,12 @@ _SPANISH_ONLY = frozenset("el la los las del y en un una con al lo tu más pero 
                           "también está son hay".split())
 _ENGLISH_ONLY = frozenset("the and of to is you your that with for this are it be "
                           "on in".split())
+_DUTCH_ONLY = frozenset("het een niet voor zijn wordt je jouw bij ook deze naar maar "
+                        "worden heeft hebt kun kunt wat dat van op".split())
+_GERMAN_ONLY = frozenset("und der das nicht ist mit für sie ein eine auf wird auch dem "
+                         "den sich ihre ihr sind".split())
+_FRENCH_ONLY = frozenset("les des une est pour avec pas vous dans sur qui que votre "
+                         "aux du au sont cette".split())
 _PORTUGUESE_ONLY = frozenset("os do da dos das em um uma com ao não você são na nas "
                              "e é seu sua".split())
 # Words that are Spanish and not French, Italian, Portuguese or Dutch. The shared
@@ -217,13 +232,19 @@ _REPORT_STYLES = {
            "page": "第 {number} 页", "link": "链接：", "separator": "："},
     "es": {"font": "helv", "footer": "Informe de orientación profesional",
            "page": "Página {number}", "link": "Enlace: ", "separator": ": "},
+    "nl": {"font": "helv", "footer": "Loopbaanadviesrapport",
+           "page": "Pagina {number}", "link": "Link: ", "separator": ": "},
+    "de": {"font": "helv", "footer": "Bericht zur Karriereberatung",
+           "page": "Seite {number}", "link": "Link: ", "separator": ": "},
+    "fr": {"font": "helv", "footer": "Rapport de conseil en carrière",
+           "page": "Page {number}", "link": "Lien : ", "separator": " : "},
     "en": {"font": "helv", "footer": "Career consultation report",
            "page": "Page {number}", "link": "Link: ", "separator": ": "},
 }
 
 
 def text_language(text: str) -> str:
-    """zh, ja, ko, es or en: the language of the dominant prose.
+    """zh, ja, ko, es, nl, de, fr or en: the language of the dominant prose.
 
     The report's PDF labels and the delivered file and folder names both come
     from this, so a Spanish report never arrives in a folder called 报告/."""
@@ -253,6 +274,15 @@ def text_language(text: str) -> str:
         # A tie (a table of labels with no sentences) keeps the vocabulary's answer.
         if spanish >= english and spanish >= portuguese:
             return "es"
+    # Dutch, German and French by their own function words against English's.
+    # Only words no other of the four uses as a word: `de` (Dutch, French) and
+    # `die` (German, English) count for nobody.
+    counts = {lang: sum(words[word] for word in group)
+              for lang, group in (("en", _ENGLISH_ONLY), ("nl", _DUTCH_ONLY),
+                                  ("de", _GERMAN_ONLY), ("fr", _FRENCH_ONLY))}
+    best = max(("nl", "de", "fr"), key=counts.get)
+    if counts[best] >= 5 and counts[best] > 1.5 * counts["en"]:
+        return best
     return "en"
 
 
@@ -436,6 +466,15 @@ CLIENT_NAMES_BY_LANG = {
            "letter": "Carta de presentación", "rirekisho": "Rirekisho",
            "supporting-statement": "Declaración de méritos",
            "interview-brief": "Guía para la entrevista"},
+    "nl": {"report": "Loopbaanadviesrapport", "cv": "CV", "letter": "Motivatiebrief",
+           "rirekisho": "Rirekisho", "supporting-statement": "Onderbouwing",
+           "interview-brief": "Gespreksvoorbereiding"},
+    "de": {"report": "Bericht zur Karriereberatung", "cv": "Lebenslauf", "letter": "Anschreiben",
+           "rirekisho": "Rirekisho", "supporting-statement": "Eignungsdarstellung",
+           "interview-brief": "Gesprächsvorbereitung"},
+    "fr": {"report": "Rapport de conseil en carrière", "cv": "CV", "letter": "Lettre de motivation",
+           "rirekisho": "Rirekisho", "supporting-statement": "Exposé des compétences",
+           "interview-brief": "Préparation à l'entretien"},
     "ja": {"report": "キャリア相談レポート", "cv": "職務経歴書", "letter": "カバーレター",
            "rirekisho": "履歴書", "supporting-statement": "志望動機書",
            "interview-brief": "面接準備メモ"},
@@ -447,6 +486,9 @@ CLIENT_FOLDERS_BY_LANG = {
     "zh": {"report": "报告", "interview-brief": "面试准备", "": "简历"},
     "en": {"report": "Report", "interview-brief": "Interview prep", "": "Application"},
     "es": {"report": "Informe", "interview-brief": "Entrevista", "": "Candidatura"},
+    "nl": {"report": "Rapport", "interview-brief": "Gespreksvoorbereiding", "": "Sollicitatie"},
+    "de": {"report": "Bericht", "interview-brief": "Gesprächsvorbereitung", "": "Bewerbung"},
+    "fr": {"report": "Rapport", "interview-brief": "Préparation entretien", "": "Candidature"},
     "ja": {"report": "レポート", "interview-brief": "面接準備", "": "応募書類"},
     "ko": {"report": "보고서", "interview-brief": "면접 준비", "": "지원 서류"},
 }

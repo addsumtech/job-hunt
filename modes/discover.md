@@ -10,10 +10,11 @@ ranking a shortlist is to let a person choose.
 
 **Write the shortlist in the user's language, one language end to end** (CVs follow the
 target market; shortlists, assessments and debriefs follow the user). English and Chinese
-literals are below, and the gate accepts all five report languages. **Writing the
+literals are below, and the gate accepts all eight report languages. **Writing the
 shortlist in Japanese, Korean or Spanish: read `references/report-localization.md`
 first** — it holds those languages' provisional stamps and disclosure templates. Fill
-them with real answers; never an invented retrieval or login state.
+them with real answers; never an invented retrieval or login state. Dutch, German and
+French shortlists read the same file first, for the same reason.
 
 ## A complete job-search consultation
 
@@ -730,7 +731,7 @@ recency, effort and role alignment. Do not create requirement rows from card tex
 Run the renderer before authoring the reader-facing summary:
 
 ```bash
-python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es>
+python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es|nl|de|fr>
 ```
 
 Copy each rendered line beside that posting's direct link in `shortlist.md`; do not

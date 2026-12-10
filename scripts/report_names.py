@@ -25,6 +25,15 @@ MODE_NAMES = {
     "es": {"discover": "Recomendación de puestos", "assess": "Evaluación del puesto",
            "apply": "Consejos de candidatura", "interview": "Revisión de la entrevista",
            "prepare": "Plan de preparación de entrevistas"},
+    "nl": {"discover": "Vacatureaanbevelingen", "assess": "Vacaturebeoordeling",
+           "apply": "Sollicitatieadvies", "interview": "Terugblik op het gesprek",
+           "prepare": "Plan voor gespreksvoorbereiding"},
+    "de": {"discover": "Stellenempfehlungen", "assess": "Stellenbewertung",
+           "apply": "Bewerbungsberatung", "interview": "Nachbereitung des Gesprächs",
+           "prepare": "Plan zur Gesprächsvorbereitung"},
+    "fr": {"discover": "Recommandations d'offres", "assess": "Évaluation de l'offre",
+           "apply": "Conseils de candidature", "interview": "Bilan de l'entretien",
+           "prepare": "Plan de préparation à l'entretien"},
     "ja": {"discover": "求人推薦レポート", "assess": "求人評価レポート", "apply": "応募アドバイス",
            "interview": "面接振り返りレポート", "prepare": "面接準備プラン"},
     "ko": {"discover": "채용 추천 보고서", "assess": "채용 평가 보고서", "apply": "지원 조언 보고서",
@@ -32,7 +41,8 @@ MODE_NAMES = {
 }
 LEGACY_NAMES = {"zh": "求职建议报告", "en": "Career consultation report",
                 "es": "Informe de orientación profesional", "ja": "キャリア相談レポート",
-                "ko": "커리어 상담 보고서"}
+                "ko": "커리어 상담 보고서", "nl": "Loopbaanadviesrapport",
+                "de": "Bericht zur Karriereberatung", "fr": "Rapport de conseil en carrière"}
 _MODES = MODE_NAMES["zh"]
 _LEGACY = LEGACY_NAMES["zh"]
 _PROFILE_FILES = ("candidate-profile.yaml", "tailored-profile.yaml", "profile.yaml")

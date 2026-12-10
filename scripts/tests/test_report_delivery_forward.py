@@ -58,24 +58,28 @@ def test_accented_employer_name_does_not_make_an_english_report_spanish(tmp_path
         assert doc[0].get_text().splitlines()[0] == 'Career consultation report'
 
 
-@pytest.mark.parametrize('body', [
-    'Licht de beweringen op je cv toe. Het productteam nam 8 van de behoeften over. '
-    'Bereid een echt voorbeeld van je werk voor.',
-    'Expliquez les affirmations de votre CV. La nouvelle phrase réunit les faits. '
-    'Préparez un exemple de votre travail avec un utilisateur.',
-    'Spiega le affermazioni del CV. Prepara un esempio reale con un utente. '
-    'Il team di prodotto ha adottato 8 dei requisiti documentati.',
-    'Prepare for the interview with Jean de la Fontaine. Explain the work you '
-    'did and the result you can substantiate.',
+# Dutch and French have their own report labels since 2026-12-10; Italian
+# still falls back to English. None of them may be labelled Spanish.
+@pytest.mark.parametrize('body,footer,page', [
+    ('Licht de beweringen op je cv toe. Het productteam nam 8 van de behoeften over. '
+     'Bereid een echt voorbeeld van je werk voor.', 'Loopbaanadviesrapport', 'Pagina 1'),
+    ('Expliquez les affirmations de votre CV. La nouvelle phrase réunit les faits. '
+     'Préparez un exemple de votre travail avec un utilisateur.',
+     'Rapport de conseil en carrière', 'Page 1'),
+    ('Spiega le affermazioni del CV. Prepara un esempio reale con un utente. '
+     'Il team di prodotto ha adottato 8 dei requisiti documentati.',
+     'Career consultation report', 'Page 1'),
+    ('Prepare for the interview with Jean de la Fontaine. Explain the work you '
+     'did and the result you can substantiate.', 'Career consultation report', 'Page 1'),
 ])
-def test_shared_latin_words_do_not_select_spanish_page_labels(tmp_path, body):
+def test_shared_latin_words_do_not_select_spanish_page_labels(tmp_path, body, footer, page):
     md, pdf = tmp_path / 'interview-brief.md', tmp_path / 'interview-brief.pdf'
     md.write_text(body, encoding='utf-8')
     assert deliver.render_pdf(md, pdf, None) == (True, '')
     with pymupdf.open(pdf) as doc:
         text = '\n'.join(page.get_text() for page in doc)
-        assert text.splitlines()[0] == 'Career consultation report'
-        assert 'Page 1' in text and 'Página' not in text
+        assert text.splitlines()[0] == footer
+        assert page in text and 'Página' not in text
         assert ''.join(body.split()) in ''.join(text.split())
 
 

@@ -122,7 +122,7 @@ explicitly requested preliminary delivery and collection manifests.
 Run the render form before writing the shortlist:
 
 ```bash
-python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es>
+python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en|ja|ko|es|nl|de|fr>
 ```
 
 Copy the exact localized line beside its direct posting link in `shortlist.md`. Then

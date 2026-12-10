@@ -27,6 +27,15 @@ SPECIMENS = {
     "es": ("valoración provisional basada en la información obtenida; no es una evaluación completa de candidatura", "Este es un recuento de evidencias; no es una predicción del resultado.",
            "## Requisitos excluyentes", "## Qué hacer a continuación", "Criterio de aceptación", "Entregable",
            "Requisitos obligatorios con evidencia sólida: 2 de 6 (parcial 2, carencia 1, sin evidencia 1)", "sin evaluar"),
+    "nl": ("voorlopig; geen volledige beoordeling van de sollicitatie", "Dit is een telling van bewijs, geen voorspelling van de uitkomst.",
+           "## Harde blokkades", "## Wat je in plaats daarvan kunt doen", "Acceptatiecriterium", "Op te leveren resultaat",
+           "Harde eisen met sterk bewijs: 2 van 6 (gedeeltelijk 2, tekort 1, geen bewijs 1)", "niet beoordeeld"),
+    "de": ("vorläufig; keine vollständige Bewerbungsbewertung", "Dies ist eine Zählung der Nachweise, keine Vorhersage des Ergebnisses.",
+           "## Harte Ausschlusskriterien", "## Was Sie stattdessen tun können", "Abnahmekriterium", "Ergebnis",
+           "Muss-Anforderungen mit starkem Nachweis: 2 von 6 (teilweise 2, Lücke 1, kein Nachweis 1)", "nicht bewertet"),
+    "fr": ("provisoire ; pas une évaluation complète de la candidature", "Ceci est un décompte des preuves, pas une prévision du résultat.",
+           "## Critères éliminatoires", "## Que faire à la place", "Critère d'acceptation", "Livrable",
+           "Exigences obligatoires solidement étayées: 2 sur 6 (partiel 2, lacune 1, sans preuve 1)", "non évalué"),
 }
 
 
