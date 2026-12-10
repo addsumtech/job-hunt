@@ -215,15 +215,14 @@ and run `scripts/check_layout.py --workspace <ws> --report`.
 Run `scripts/lint_no_prediction.py --workspace <ws>` on the final client text.
 
 Run `scripts/deliver.py --workspace <ws>` last. It uses a workspace-named folder
-under the delivery root selected by setup or doctor. The report goes under `报告/`.
-Folder and file names follow the report's language (`Report/`, `Informe/`,
-`レポート/`, `보고서/`; Chinese when there is no text to tell).
+under the delivery root selected by setup or doctor, with three subfolders named
+in the report's language (Chinese when there is no text to tell): the report, the
+requested application files and an interview brief go under `报告/`, `简历/` and
+`面试准备/` in Chinese, `Report/`, `Application/` and `Interview prep/` in English.
 Report filenames include available candidate, company/role or search direction,
 date and mode (recommendation, assessment, application advice, interview
 debrief or preparation plan); a workspace naming neither a candidate nor a target keeps the generic name in that language (`求职建议报告`, `Career consultation report`). Source files remain
-`report.md`/`report.pdf`;
-requested application files go under `简历/` and an interview brief under
-`面试准备/`. Use the same `--to` directory for
+`report.md`/`report.pdf`. Use the same `--to` directory for
 workspaces serving one consultation; a second workspace or mode lands in its own
 subfolder there (`NOTICE_SEPARATE_FOLDER`), never over the first. Quote the folder
 named on `deliver.py`'s last line. Keep audit records private. In discover,
