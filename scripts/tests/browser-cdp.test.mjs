@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
+import {chmod, mkdtemp, mkdir, writeFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
@@ -298,7 +298,24 @@ test('only the selected daily browser endpoint is discovered',async()=>{
     await mkdir(join(home,'.config/google-chrome'),{recursive:true});
     await writeFile(join(home,'.config/google-chrome/DevToolsActivePort'),'9222\n/devtools/browser/chrome\n');
     assert.equal(await dailyEndpoint('chrome',{platform:'linux',home}),'ws://127.0.0.1:9222/devtools/browser/chrome');
-    await assert.rejects(dailyEndpoint('edge',{platform:'linux',home}),/Cannot find edge/);
+    await assert.rejects(dailyEndpoint('edge',{platform:'linux',home}),/No edge profile/);
+  } finally {await rm(home,{recursive:true,force:true});}
+});
+
+test('a blocked or absent daily profile is not reported as a remote-debugging setting',async()=>{
+  const home=await mkdtemp(join(tmpdir(),'job-hunt-noprofile-'));
+  try {
+    const noProfile=await dailyEndpoint('chrome',{platform:'linux',home}).catch(err=>err);
+    assert.match(noProfile.message,/No chrome profile/); assert.equal(noProfile.noUserStep,true);
+    await mkdir(join(home,'.config/google-chrome'),{recursive:true});
+    const missing=await dailyEndpoint('chrome',{platform:'linux',home}).catch(err=>err);
+    assert.match(missing.message,/Enable remote debugging/); assert.equal(missing.noUserStep,undefined);
+    if (process.platform!=='win32' && process.getuid?.()!==0) {
+      const file=join(home,'.config/google-chrome/DevToolsActivePort');
+      await writeFile(file,'9222\n/devtools/browser/chrome\n'); await chmod(file,0);
+      const blocked=await dailyEndpoint('chrome',{platform:'linux',home}).catch(err=>err);
+      assert.match(blocked.message,/may not read .*EACCES/); assert.equal(blocked.noUserStep,true);
+    }
   } finally {await rm(home,{recursive:true,force:true});}
 });
 

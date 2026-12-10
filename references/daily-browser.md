@@ -19,6 +19,23 @@ After their reply, start once as described below and give the consent message if
 Chrome asks. Use the actual selected browser and observed button label. While
 waiting for the user, leave their window open and keep the search pending.
 
+### When the daily browser cannot be reached
+
+Treat the browser as unreachable when the user has done the steps above, one more
+`start` still fails, and the error names no step the user can take. Examples:
+the host's sandbox refuses to read the browser's `DevToolsActivePort`, or there
+is no daily browser at all (a cloud or isolated sandbox). Stop retrying `start`,
+`reset` and probes, and do not work around host permissions. Ask once, with
+options, in the user's language:
+
+> 我连不上你平时用的浏览器（原因：<错误里的原因，一句话>）。你想怎么继续？
+> A. 你修好连接后回复「好了」，我再试一次
+> B. 只用不需要浏览器的公开来源，报告里列出没覆盖的招聘网站
+> C. 你把岗位描述贴过来，我直接评估
+
+Do not substitute the host's own web search or document tools for the skill's
+recorded sources or for `deliver.py`: they leave no evidence and skip the checks.
+
 With a confirmed site login requirement, keep the page open and say:
 
 > BOSS直聘需要登录。请在你平时用的 Chrome 窗口切到 BOSS直聘页面，点「登录」。登录后回复「已登录」，我就继续在这里找。

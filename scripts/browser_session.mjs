@@ -384,7 +384,7 @@ export async function main(argv) {
       console.log(JSON.stringify({...status,browser,reused:true}));return;
     }
     let sourceEndpoint;
-    try {sourceEndpoint = await dailyEndpoint(browser);} catch (err) {throw Error(`${err.message}. ${connectionHelp(browser)}`);}
+    try {sourceEndpoint = await dailyEndpoint(browser);} catch (err) {throw Error(err.noUserStep ? `${err.message}.` : `${err.message}. ${connectionHelp(browser)}`);}
     if (managed) {
       // WorkBuddy revokes the broker capability when its Bash task exits.
       // Keep the server in that task. WorkBuddy runs the task in background.

@@ -57,7 +57,8 @@ say this immediately in the user's language:
 > 请在你平时用的 Chrome 窗口找到连接提示，点「允许」（以弹窗上的按钮文字为准）。点完回复「已允许」，我就继续找岗位。
 
 Wait for the reply and recheck status. Use a pasted job description only at
-the user's request.
+the user's request. If the browser stays unreachable, ask the user how to
+continue as daily-browser.md says; never fall back to the host's own web search.
 
 ## The load-bearing rule — read first
 

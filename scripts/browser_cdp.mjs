@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** Standalone, read-only CDP capture. Requires Node 22+, no npm dependencies. */
+import {existsSync} from 'node:fs';
 import {readFile, writeFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {join, resolve} from 'node:path';
@@ -13,8 +14,14 @@ export async function dailyEndpoint(browser, {platform = process.platform, home 
       ? {chrome: join(localAppData || join(home, 'AppData/Local'), 'Google/Chrome/User Data'), edge: join(localAppData || join(home, 'AppData/Local'), 'Microsoft/Edge/User Data')}
       : {chrome: join(home, '.config/google-chrome'), edge: join(home, '.config/microsoft-edge')};
   let lines;
-  try { lines = (await readFile(join(roots[browser], 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/); }
-  catch { throw Error(`Cannot find ${browser} remote-debugging endpoint. Enable remote debugging in the selected daily browser; no separate browser is started.`); }
+  const portFile = join(roots[browser], 'DevToolsActivePort');
+  try { lines = (await readFile(portFile, 'utf8')).trim().split(/\r?\n/); }
+  catch (err) {
+    // Only a missing file inside an existing profile is a setting the user can change.
+    if (err.code === 'EACCES' || err.code === 'EPERM') throw Object.assign(Error(`This process may not read ${portFile} (${err.code}): the agent's sandbox or the OS blocks it. Enabling remote debugging will not help; ask the user how to continue, as references/daily-browser.md says`), {noUserStep: true});
+    if (err.code === 'ENOENT' && !existsSync(roots[browser])) throw Object.assign(Error(`No ${browser} profile at ${roots[browser]}: this machine has no daily ${browser} to connect to (for example a cloud or isolated sandbox). Ask the user how to continue, as references/daily-browser.md says`), {noUserStep: true});
+    throw Error(`Cannot find ${browser} remote-debugging endpoint. Enable remote debugging in the selected daily browser; no separate browser is started.`);
+  }
   const port = Number(lines[0]);
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^\/devtools\/browser(?:\/[^\s?#]+)?$/.test(lines[1] || '')) throw Error('Invalid daily-browser debugging endpoint');
   return `ws://127.0.0.1:${port}${lines[1]}`;
