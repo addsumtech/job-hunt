@@ -1835,3 +1835,20 @@ def test_a_master_written_with_full_yaml_dates_still_pairs(tmp_path, capsys):
     line = _finding_for(capsys.readouterr().out, "Data Scientist")
     assert line and line.startswith("QUALIFIER_STRIPPED"), line
     assert "experience[1].title" in line and "Junior Data Scientist" in line, line
+
+
+# Found in the 2026-12-10 review: a PhD student became a PhD and JavaScript
+# became Java, each reported as sourced.
+@pytest.mark.parametrize("term,leaf", [
+    ("PhD", "PhD student"),
+    ("计算机博士", "计算机博士生"),
+    ("박사", "박사과정 수료"),
+])
+def test_a_dropped_student_status_is_not_sourced(term, leaf):
+    assert check_claims.relation(term, leaf) != check_claims.SOURCED
+
+
+def test_a_korean_skill_is_matched_as_a_word_with_its_particle():
+    assert not check_claims.phrase_in("자바", "자바스크립트")
+    assert check_claims.phrase_in("자바", "자바와 스프링으로 API 개발")
+    assert check_claims.phrase_in("데이터 분석", "데이터 분석을 담당")
