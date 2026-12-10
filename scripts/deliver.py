@@ -269,6 +269,15 @@ def report_language(markdown: str) -> str:
     prose = "\n".join(line for line, literal in _report_lines(markdown) if not literal)
     prose = _RAW_ANGLE_URL.sub("", _MD_LINK.sub(r"\1", prose))
     prose = _MD_CODE.sub("", prose)
+    # Tables and block quotes often hold the posting's own words verbatim: a
+    # Chinese report quoting an English requirements table went out as
+    # Report/…Career consultation report.pdf. The language is the narrative's,
+    # so they are left out whenever a paragraph of narrative remains.
+    narrative = "\n".join(line for line in prose.splitlines()
+                          if not line.lstrip().startswith(("|", ">")))
+    if any(re.search(r"[^\W\d_]", line) for line in narrative.splitlines()
+           if not line.lstrip().startswith("#")):
+        prose = narrative
     # An unambiguous local-language title is stronger evidence than repeated
     # English skill names. Mixed titles can contain a person's or employer's
     # name, so let the narrative decide instead of counting title letters.

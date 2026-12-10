@@ -82,3 +82,14 @@ def test_a_recorded_chinese_delivery_is_replaced_by_the_english_round(tmp_path):
 def test_with_no_text_to_tell_the_names_stay_chinese(tmp_path):
     assert deliver.delivery_language(tmp_path) == "zh"
     assert deliver.client_path(pathlib.Path("cv.pdf")).as_posix() == "简历/简历.pdf"
+
+
+def test_a_chinese_report_quoting_an_english_requirements_table_is_chinese():
+    # 2026-12-10 review: the quoted English table outnumbered the Han prose and
+    # the report was delivered as Report/…Career consultation report.pdf.
+    table = "| Requirement | Evidence |\n|---|---|\n" + "".join(
+        f"| Proven experience with MRI image reconstruction pipelines {i} | CV-00{i} |\n"
+        for i in range(1, 7))
+    markdown = ("# 李明 — ASML 图像重建工程师\n\n这个岗位值得投递。核心要求与你的博士研究高度相关，"
+                "主要差距是工业部署经验。\n\n" + table + "\n建议先补充一个部署项目再投递。\n")
+    assert deliver.report_language(markdown) == "zh"
