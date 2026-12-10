@@ -11,7 +11,7 @@ what was actually observed, and what the user can do. Use the user's language.
 
 Notify the user immediately when human verification is detected, with the
 original page link when captured and a concrete request to complete it in the
-connected browser and reply “已完成，继续”. Merely announcing that the source
+connected browser and tell you when they are done (in Chinese, “已完成，继续”). Merely announcing that the source
 was stopped and continuing elsewhere is not this hand-off. Keep the request
 pending until the user responds; never simulate their confirmation in a test.
 
@@ -35,7 +35,11 @@ For example, with a confirmed Nowcoder login requirement:
 
 > 牛客需要登录。请在你平时用的 Chrome 窗口切到牛客页面，点「登录」。登录后回复「已登录」，我就继续在这里找。
 
-With an observed Indeed challenge:
+With an observed Indeed challenge, in English:
+
+> Indeed is asking for a human check. Please complete it on the open Indeed page and tell me when you're done; I'll continue the search and keep the results found so far.
+
+In Chinese:
 
 > Indeed 需要人机验证。请在已打开的 Indeed 页面完成验证；完成后回复“已完成，继续”，我会接着检索，已找到的结果会保留。
 

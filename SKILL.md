@@ -52,7 +52,11 @@ start a new job search unless needed for the user's question.
 **Live job search:** First run `python3 scripts/run_tool.py browser-session status`
 from the skill root, before reading the mode or code. Follow the
 [browser hand-off](references/daily-browser.md). If Chrome asks for consent,
-say this immediately in the user's language:
+say this immediately in the user's language; any reply that they are done is fine:
+
+> In your usual Chrome window, find the connection prompt and click Allow (use the button text it shows). Tell me when you have, and I'll continue the search.
+
+In Chinese:
 
 > 请在你平时用的 Chrome 窗口找到连接提示，点「允许」（以弹窗上的按钮文字为准）。点完回复「已允许」，我就继续找岗位。
 
@@ -180,7 +184,11 @@ Use one session for live OpenCLI and browser calls through the wrapper. Follow
 [references/daily-browser.md](references/daily-browser.md) for starting it in a
 WorkBuddy Bash background task and handling a disconnect.
 
-When a job site needs login, name the site and window, then wait for the user:
+When a job site needs login, name the site and window, then wait for the user (in their language):
+
+> <Site> needs you to log in. In your usual Chrome window, switch to the <Site> page and log in, then tell me and I'll continue there.
+
+In Chinese, for example for BOSS直聘:
 
 > BOSS直聘需要登录。请在你平时用的 Chrome 窗口切到 BOSS直聘页面，点「登录」。登录后回复「已登录」，我就继续在这里找。
 

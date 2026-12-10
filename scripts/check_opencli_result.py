@@ -204,9 +204,9 @@ def recovery_guidance(kind="platform"):
     actions = {
         "login": ("Ask the user to click Login/登录 and finish login in the connected browser; "
                   "do not ask them to run a terminal command. "
-                  "Tell them now, using the site's real name and their browser: "
-                  "“<网站>需要登录。请在你平时用的<浏览器>窗口切到<网站>页面，"
-                  "点‘登录’。登录后回复‘已登录’，我就继续在这里找。” "
+                  "Tell them now, in their language, using the site's real name and their "
+                  "browser: “<site> needs you to log in. In your usual <browser> window, switch "
+                  "to the <site> page and log in, then tell me and I'll continue there.” "
                   "Wait for their reply before changing sources."),
         "verification": "Ask the user to open the site in the connected browser and complete the human verification themselves; do not describe it as a missing login.",
         "rate_limit": "Explain the rate limit and any displayed wait time; login is not a fix. Do not poll or automatically retry after a timer.",

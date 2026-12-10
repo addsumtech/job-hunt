@@ -5,13 +5,22 @@
 Run `python3 scripts/run_tool.py browser-session status` as soon as the user asks
 to find live jobs. Check before reading mode details or investigating browser
 code. If a fresh session is needed, use the start procedure below and hand over
-as soon as it waits for consent.
+as soon as it waits for consent. Every message in this file is said in the user's
+language; the English form is the reference, and any reply that they are done is fine.
+
+> In your usual Chrome window, find the connection prompt and click Allow (use the button text it shows). Tell me when you have, and I'll continue the search.
+
+In Chinese:
 
 > 请在你平时用的 Chrome 窗口找到连接提示，点「允许」（以弹窗上的按钮文字为准）。点完回复「已允许」，我就继续找岗位。
 
 Send this connection request by itself and wait for the reply.
 
 If startup says Chrome's remote debugging is off or unavailable, say:
+
+> In your usual Chrome window, open chrome://inspect/#remote-debugging and turn on the option that allows remote debugging (use the wording on the page), then tell me it's on.
+
+In Chinese:
 
 > 请在你平时用的 Chrome 窗口打开 chrome://inspect/#remote-debugging，勾选「允许此浏览器实例进行远程调试」（以页面上的文字为准），然后回复「已开启」。
 
@@ -28,15 +37,19 @@ is no daily browser at all (a cloud or isolated sandbox). Stop retrying `start`,
 `reset` and probes, and do not work around host permissions. Ask once, with
 options, in the user's language:
 
-> 我连不上你平时用的浏览器（原因：<错误里的原因，一句话>）。你想怎么继续？
-> A. 你修好连接后回复「好了」，我再试一次
-> B. 只用不需要浏览器的公开来源，报告里列出没覆盖的招聘网站
-> C. 你把岗位描述贴过来，我直接评估
+> I can't reach your usual browser (reason: <the error's reason, one sentence>). How would you like to continue?
+> A. Fix the connection and tell me, and I'll try once more
+> B. Use only public sources that need no browser; the report lists the job sites not covered
+> C. Paste the job description and I'll assess it directly
 
 Do not substitute the host's own web search or document tools for the skill's
 recorded sources or for `deliver.py`: they leave no evidence and skip the checks.
 
 With a confirmed site login requirement, keep the page open and say:
+
+> <Site> needs you to log in. In your usual Chrome window, switch to the <Site> page and log in, then tell me and I'll continue there.
+
+In Chinese, for example for BOSS直聘:
 
 > BOSS直聘需要登录。请在你平时用的 Chrome 窗口切到 BOSS直聘页面，点「登录」。登录后回复「已登录」，我就继续在这里找。
 

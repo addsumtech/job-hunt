@@ -47,8 +47,9 @@ def login_handoff(output, browser):
         window = "Chrome" if browser == "chrome" else "Edge"
         print(f"SITE_LOGIN_HANDOFF: Full login check: {names}. If a site is needed for "
               "this search, make the login handoff your next message to the user. "
-              f"Name the site and their usual {window} window, ask them to click 登录 "
-              "and reply ‘已登录’. Wait for their reply before searching any other source. "
+              f"Name the site and their usual {window} window, and ask them, in their own "
+              "language, to log in there and tell you when they have. Wait for their reply "
+              "before searching any other source. "
               "Continue with public sources if they explicitly ask to skip login.",
               file=sys.stderr)
 
@@ -64,19 +65,21 @@ class SessionUnavailable(ValueError):
         detail = str(self)
         if ("Do not reconnect automatically" in detail
                 or detail.startswith("The browser session was stopped.")):
-            return (f"Tell the user now: “和{self.browser}的连接已中断。请保持平时用的"
-                    f"{self.browser}窗口打开。准备好后回复‘继续找岗位’，我会接着处理。”")
+            return (f"Tell the user now, in their language: “The connection to {self.browser} "
+                    f"was interrupted. Keep your usual {self.browser} window open and tell me "
+                    "when you're ready; I'll pick the search up from there.”")
         if "chrome://inspect/#remote-debugging" in detail:
-            return ("Tell the user now: “请在你平时用的 Chrome 窗口打开 "
-                    "chrome://inspect/#remote-debugging，勾选‘允许此浏览器实例进行远程调试’"
-                    "（以页面上的文字为准），然后回复‘已开启’。”")
+            return ("Tell the user now, in their language: “In your usual Chrome window, open "
+                    "chrome://inspect/#remote-debugging and turn on the option that allows "
+                    "remote debugging (use the wording on the page), then tell me it's on.”")
         if "waiting_for_consent" in detail:
             lead = "Check status once. If it still waits for consent, tell the user now: "
         else:
             lead = ("Follow the session recovery above. If no session has started, start it once. "
                     "When it waits for consent, tell the user now: ")
-        return (lead + f"“请在你平时用的{self.browser}窗口找到连接提示，点‘允许’"
-                       "（以弹窗上的按钮文字为准）。点完回复‘已允许’，我就继续找岗位。”"
+        return (lead + f"“In your usual {self.browser} window, find the connection prompt "
+                       "and click Allow (use the button text it shows). Tell me when you have, "
+                       "and I'll continue the search.” Say it in the user's language."
                        " Send this request on its own and wait for the reply.")
 
 
