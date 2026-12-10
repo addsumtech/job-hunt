@@ -1666,3 +1666,14 @@ def test_the_off_page_hint_names_header_fields_and_the_source_line(tmp_path, mon
     assert render_cv.overfull_source_lines(
         "Overfull \\hbox (3.0pt too wide) in paragraph at lines 4--5\n"
         "Overfull \\hbox (80.0pt too wide) in paragraph at lines 9--9\n", 57.0) == [9]
+
+
+@pytest.mark.parametrize("item,language,shown", [
+    ({"start": "2023-06", "end": "present"}, "en", "Jun 2023 – Present"),
+    ({"start": "2021", "end": "2023-01-15"}, "en-US", "2021 – Jan 2023"),
+    ({"start": "2023-06", "end": "2024-02"}, "zh", "2023-06 – 2024-02"),
+    ({"start": "2023-13"}, "en", "2023-13"),
+])
+def test_an_english_cv_writes_iso_dates_as_month_and_year(item, language, shown):
+    # 2026-12-10 review: a US recruiter read "2023-06 – Present" as machine-made.
+    assert render_cv._dates(item, language) == shown

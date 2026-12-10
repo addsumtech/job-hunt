@@ -172,7 +172,7 @@ recipient:
   company: "Meridian BV"
   location: "Amsterdam, NL"
 
-date: "YYYY-MM-DD"             # ISO 8601; fill with today's date
+date: "December 10, 2026"      # today, as the target market writes it: US "December 10, 2026", UK/IE/AU "10 December 2026", NL "10 december 2026", DE "10. Dezember 2026"
 
 salutation: "Dear Hiring Team,"  # see salutation rules below
 

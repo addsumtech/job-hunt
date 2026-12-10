@@ -377,8 +377,9 @@ file it is a pair, and the card follows the user's language. Rendering a stale c
 without telling the reader it is stale is the one thing that is worse than either.
 
 The one sentence you write in this section is where **this CV** stands against the
-convention, and it cites CV blocks like any other claim. List the ids you rendered in
-`conventions_rendered:`.
+convention. It rests on the CV like any other claim, but in prose: name what the CV
+shows, never a block id (block ids appear only in the requirement table —
+`STRIPPED_ID`). List the convention ids you rendered in `conventions_rendered:`.
 
 Conventions feed **neither the verdict nor any consistency check**. They are the one
 class of claim with no source text behind them; keeping them out of the arithmetic is

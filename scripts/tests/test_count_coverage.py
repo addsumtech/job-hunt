@@ -211,7 +211,7 @@ def test_the_block_contains_no_percentage_and_no_slash_score():
 def test_main_writes_coverage_json_and_prints_the_block(tmp_path, capsys):
     (tmp_path / "fit-assessment.yaml").write_text(
         yaml.safe_dump(ASSESSMENT, allow_unicode=True), encoding="utf-8")
-    assert cc.main(["--workspace", str(tmp_path)]) == 0
+    assert cc.main(["--workspace", str(tmp_path), "--lang", "zh"]) == 0
     data = json.loads((tmp_path / "coverage.json").read_text(encoding="utf-8"))
     assert data["must_strong"] == 2 and data["resp_total"] == 3
     assert "必备条件有充分证据：   2 项，共 6 项" in capsys.readouterr().out

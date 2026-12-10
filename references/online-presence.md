@@ -23,7 +23,10 @@ It prints JSON: `to_ask`, `stale`, `broken`, `refused`, `malformed`, `other_reco
 - `other_records` non-empty and nothing recorded here: ask once whether that
   directory is the same person. If yes:
   `online_presence.py link --name "<name>" --with "<other>" --words "<their answer>"`.
-- `to_ask`: ask for those profiles in **one** question (GitHub username, plus any
+- `to_ask`: ask only for the profiles that fit the target role — GitHub for
+  software, data and engineering roles, Scholar for research roles, a website or
+  portfolio for anyone. A nurse or an accountant is not asked for GitHub or Scholar;
+  leave a source that does not fit unasked. Ask for the rest in **one** question (GitHub username, plus any
   organisations or `org/repo` the profile page does not list; Scholar profile URL;
   website URL). Store every answer, including "none" and "rather not":
   `online_presence.py record --name … --source github --status given --value <user>

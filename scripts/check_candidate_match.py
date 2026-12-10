@@ -540,7 +540,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", required=True, type=pathlib.Path)
     parser.add_argument("--render", action="store_true", help="print exact per-row summaries without a receipt")
-    parser.add_argument("--lang", choices=locales.LANGUAGES, default="zh")
+    parser.add_argument("--lang", choices=locales.LANGUAGES, default="en")
     args = parser.parse_args(argv)
     workspace = args.workspace
     if not workspace.is_dir():

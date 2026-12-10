@@ -17,7 +17,8 @@ def test_document_layout_keeps_content_and_editable_rules(tmp_path, language):
         'contact': {'email': 'candidate@example.com'},
         'experience': [{'org': 'Example Company', 'title': 'Analyst', 'location': 'Test City',
                         'start': '2022', 'end': '2024',
-                        'bullets': ['Analysis: Reviewed a deliberately long dataset description.']}],
+                        'bullets': ['Analysis: Reviewed a deliberately long dataset description.',
+                                    'Supported the FY2024 external audit: pulled the ledgers.']}],
         'education': [{'institution': 'Example College', 'degree': 'BSc',
                        'location': 'Test Country', 'start': '2018', 'end': '2022',
                        'details': 'Coursework: Databases and statistics.'}],
@@ -50,6 +51,8 @@ def test_document_layout_keeps_content_and_editable_rules(tmp_path, language):
     assert '2018 – 2022' in edu.text
     labeled = next(p for p in doc.paragraphs if p.text.startswith('Analysis:'))
     assert labeled.runs[0].bold and not labeled.runs[1].bold
+    clause = next(p for p in doc.paragraphs if p.text.startswith('Supported the FY2024'))
+    assert not any(r.bold for r in clause.runs)
     coursework = next(p for p in doc.paragraphs if p.text.startswith('Coursework:'))
     assert not any(r.bold for r in coursework.runs)
     for p in doc.paragraphs:

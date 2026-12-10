@@ -82,11 +82,14 @@ def test_a_bulleted_body_paragraph_is_caught(tmp_path, capsys):
     assert "WORD_COUNT" not in out and "PARA_COUNT" not in out
 
 
-def test_word_count_below_the_floor_is_caught(tmp_path, capsys):
+def test_a_short_letter_is_a_notice_not_a_finding(tmp_path, capsys):
+    # 2026-12-10 review: a concise 218-word letter failed the gate, and the
+    # agent padded it. Only 400 is a hard limit (motivation-letter.md §2).
     ws = _ws(tmp_path, _letter(body=["Short.", "Also short.", "Still short."]))
-    assert check_letter.main(["--workspace", str(ws)]) == 1
-    out = capsys.readouterr().out
-    assert "WORD_COUNT" in out and "250" in out and "400" in out
+    check_letter.main(["--workspace", str(ws)])
+    captured = capsys.readouterr()
+    assert "WORD_COUNT" not in captured.out
+    assert "NOTICE_SHORT_LETTER" in captured.err
 
 
 def test_word_count_above_the_ceiling_is_caught(tmp_path, capsys):
@@ -198,8 +201,8 @@ def test_an_english_letter_is_still_scored_and_notices_nothing():
     """The twin. The whole band still applies where the unit is a word."""
     short = {"body": ["Too short."] * 3, "recipient": {"company": "Acme"}}
     out = check_letter.findings_for(short, {"company": "Acme", "role_title": "x"})
-    assert any(f.startswith("WORD_COUNT:") for f in out), out
-    assert check_letter.notices_for(short) == []
+    assert not any(f.startswith("WORD_COUNT:") for f in out), out
+    assert [n.split(":")[0] for n in check_letter.notices_for(short)] == ["NOTICE_SHORT_LETTER"]
 
 
 def test_dominance_is_a_ratio_not_a_trigger_on_any_cjk_character():
@@ -279,8 +282,7 @@ def test_an_english_letter_is_still_measured_in_words():
     """The twin: `meta.language` must not become a way to switch the band off."""
     letter = {"meta": {"language": "en"}, "body": ["Too short."] * 3,
               "recipient": {"company": "A"}}
-    out = check_letter.findings_for(letter, {"company": "A", "role_title": "r"})
-    assert any(f.startswith("WORD_COUNT") for f in out), out
+    assert any(n.startswith("NOTICE_SHORT_LETTER") for n in check_letter.notices_for(letter))
 
 
 # ---------------------------------------------------------------------------

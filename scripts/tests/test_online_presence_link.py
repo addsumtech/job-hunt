@@ -72,3 +72,12 @@ def test_check_claims_follows_the_link_to_the_writebacks(store, capsys):
     capsys.readouterr()
     check_claims.main(["--workspace", str(ws)])
     assert "MASTER_WRITEBACK" in capsys.readouterr().out
+
+
+def test_another_clients_record_is_never_listed(store):
+    # 2026-12-10 review: a store shared by several people showed one client
+    # another client's directory name.
+    op.record_answer("Elena Marsh", "github", "none", None, "no")
+    paths.profile_dir("Jordan Ellis").mkdir(parents=True)
+    assert op.status("Jordan Ellis", D)["other_records"] == []
+    assert op.status("Donghang Lyu LLM", D)["other_records"] == ["donghang-lyu"]

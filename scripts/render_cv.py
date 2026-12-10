@@ -1488,6 +1488,12 @@ def render_docx(profile, out_path):
         paragraph = doc.add_paragraph(style="List Bullet")
         # Only a short explicit label is emphasized; ordinary prose remains plain.
         match = re.match(r"^([^：:]{1,48}(?:：|: ))(.+)$", text) if emphasize else None
+        # A label is a few words ("Analysis:", "项目描述："). "Supported the FY2024
+        # external audit: pulled …" is a sentence whose first clause ends in a
+        # colon, and bolding it put a heading in the middle of a bullet that the
+        # LaTeX PDF left plain (2026-12-10 review).
+        if match and len(match.group(1).split()) > 3:
+            match = None
         if match:
             paragraph.add_run(match.group(1)).bold = True
             paragraph.add_run(match.group(2))
@@ -1712,6 +1718,22 @@ def _date_end(item, language):
     return end
 
 
+_EN_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+              "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _display_date(text, language):
+    """A profile's ISO `2023-06` (or `2023-06-30`) as an English CV writes it,
+    `Jun 2023`. A US recruiter read the ISO form as machine-made (2026-12-10
+    review). Other languages and anything not ISO are printed as written."""
+    if str(language).lower().split("-")[0].split("_")[0] != "en":
+        return text
+    match = re.fullmatch(r"(\d{4})-(\d{2})(?:-\d{2})?", text)
+    if not match or not 1 <= int(match.group(2)) <= 12:
+        return text
+    return f"{_EN_MONTHS[int(match.group(2)) - 1]} {match.group(1)}"
+
+
 def _dates(item, language="en") -> str:
     """`start – end`, with a missing half omitted rather than printed.
 
@@ -1721,15 +1743,15 @@ def _dates(item, language="en") -> str:
     key; a key present and null still yields None, and profiles are
     model-authored YAML where `end: null` is the natural way to write "current".
     """
-    start = _field_text(item.get("start"))
-    end = _date_end(item, language)
+    start = _display_date(_field_text(item.get("start")), language)
+    end = _display_date(_date_end(item, language), language)
     return " – ".join(b for b in (start, end) if b)
 
 
 def _dates_tex(item, language="en") -> str:
     """The same, with LaTeX's en dash."""
-    start = _field_text(item.get("start"))
-    end = _date_end(item, language)
+    start = _display_date(_field_text(item.get("start")), language)
+    end = _display_date(_date_end(item, language), language)
     return " -- ".join(b for b in (start, end) if b)
 
 

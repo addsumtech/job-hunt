@@ -90,9 +90,15 @@ def _other_records(name: str) -> list:
     root = paths.PROFILES_ROOT
     if not root.is_dir():
         return out
+    # Only a directory that could be the same person: one sharing a name part
+    # with this one (`jordan-ellis` and `jordan`). Listing every directory in the
+    # store showed one client another client's name (2026-12-10 review).
+    parts = {t for t in own.parent.name.split("-") if len(t) > 1}
     for directory in sorted(root.iterdir()):
         candidate = directory / paths.ONLINE_PRESENCE_NAME
         if directory == own.parent or not candidate.is_file():
+            continue
+        if not parts & {t for t in directory.name.split("-") if len(t) > 1}:
             continue
         try:
             if journal.load_yaml(candidate).get("shared_with"):
