@@ -155,12 +155,12 @@ def test_a_long_heading_keeps_its_dates_with_the_heading(tmp_path):
         ["pdftotext", "-layout", str(out), "-"],
         capture_output=True, text=True, encoding="utf-8").stdout.split("\n")]
 
-    dated = [l for l in lines if "2021-09" in l]
+    dated = [l for l in lines if "Sep 2021" in l]
     assert dated, "the MSc dates are not in the PDF text at all"
     line = dated[0]
     assert "MSc Computer Science" in line, (
         f"the dates left the heading's first line:\n  {line!r}")
-    assert line.strip() != "Leiden, NL \u2022 2021-09 \u2013 2023-02", (
+    assert line.strip() != "Leiden, NL \u2022 Sep 2021 \u2013 Feb 2023", (
         "the dates are alone on their own line — \\hfill collapsed at the wrap")
 
 
@@ -181,10 +181,10 @@ def test_every_entry_keeps_its_metadata_with_its_own_heading(tmp_path):
     lines = [l.rstrip() for l in subprocess.run(
         ["pdftotext", "-layout", str(out), "-"],
         capture_output=True, text=True, encoding="utf-8").stdout.split("\n")]
-    for date, owner in (("2022-01", "Senior Engineer"),
-                        ("2020-01", "Engineer, Second Company"),
-                        ("2021-09", "MSc Computer Science"),
-                        ("2016-08", "BSc Communication Engineering")):
+    for date, owner in (("Jan 2022", "Senior Engineer"),
+                        ("Jan 2020", "Engineer, Second Company"),
+                        ("Sep 2021", "MSc Computer Science"),
+                        ("Aug 2016", "BSc Communication Engineering")):
         hit = [l for l in lines if date in l]
         assert hit, f"{date} missing from the PDF"
         assert owner.split(",")[0] in hit[0], (

@@ -1453,7 +1453,7 @@ _DATES_YAML = {
             " bullets: [Built things.]}\n", ("2019", "2023")),
     "iso-date": ("experience:\n  - {title: ML Engineer, org: Acme BV, start: 2019-07-01,"
                  " end: 2023-06-30, bullets: [Built things.]}\n",
-                 ("2019-07-01", "2023-06-30")),
+                 ("Jul 2019", "Jun 2023")),
 }
 
 
