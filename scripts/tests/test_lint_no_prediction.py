@@ -1522,3 +1522,43 @@ def test_a_colloquial_chinese_certainty_forecast_fires(text):
                          ids=range(len(_COLLOQUIAL_TWINS_STAY_QUIET)))
 def test_colloquial_twins_about_material_ability_or_stability_stay_quiet(text):
     assert lint.scan_text(text, "report.md") == [], text
+
+
+# 2026-12-10 review: forecasts that named the outcome after the chance word,
+# in every report language but Chinese, passed the gate.
+@pytest.mark.parametrize("text", [
+    "There is a good chance you will be invited to interview.",
+    "I expect you to be invited for an interview.",
+    "Fit: strong — expect an invitation to interview.",
+    "Interview chances: high",
+    "Sie haben gute Chancen auf eine Einladung.",
+    "Chance auf Einladung: 70 Prozent.",
+    "Je maakt een goede kans op een uitnodiging.",
+    "Kans op een gesprek: 70 procent.",
+    "Tienes muchas posibilidades de conseguir una entrevista.",
+    "Tienes buenas opciones de conseguir la entrevista.",
+    "Une offre est très probable.",
+    "Il est très probable que vous soyez convoqué à un entretien.",
+    "Hai buone possibilità di ottenere un colloquio.",
+    "内定の可能性は十分あります。",
+    "面接に進める可能性は高いです。",
+    "合格率は高いと思います。",
+])
+def test_an_outcome_named_after_the_chance_word_is_a_forecast(text):
+    assert lint.scan_text(text, "report.md")
+
+
+@pytest.mark.parametrize("text", [
+    "Die Stelle bietet gute Chancen zur Weiterbildung.",
+    "Wir bieten eine sichere Stelle mit guten Aussichten.",
+    "Il est probable que l'entretien se déroule en anglais.",
+    "Taught probability and statistics to 120 students.",
+])
+def test_a_chance_word_with_no_outcome_is_not_a_forecast(text):
+    assert not lint.scan_text(text, "report.md")
+
+
+def test_a_quoted_posting_number_is_copied_not_predicted():
+    corpus = "Salary scale 9 plus 8% holiday allowance and end-of-year bonus"
+    line = "The offer includes “plus 8% holiday allowance” on top of scale 9."
+    assert "8%" not in lint.mask_copied_numbers(line, corpus)

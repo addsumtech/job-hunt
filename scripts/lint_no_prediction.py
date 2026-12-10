@@ -323,6 +323,32 @@ _JA_PROB = (r"(?:合格|内定|採用|通過|面接|選考)\s*(?:の)?\s*確率"
             r"|確率(?!論|統計|分布|モデル|過程|的|密度|変数)")
 
 
+# Forecasts the language-specific shapes above missed, found in the 2026-12-10
+# review: an outcome named after the chance word (`Chancen auf eine Einladung`,
+# `kans op een gesprek`, `posibilidades de conseguir una entrevista`), French
+# `probable` with a receiving verb, Japanese 可能性は after an outcome, and three
+# English shapes.
+_FORECAST_OUTCOME_EXTRA = (
+    r"\b(?:good|high|strong|decent|fair|real|excellent)\s+chance\b(?!\s+to\b)"
+    r"[^.!?]{0,40}\b(?:invited|interview|interviewed|offer|hired|shortlisted|callback)\b"
+    r"|\bexpect\s+an?\s+(?:invitation|invite|callback|offer)\b"
+    r"|\bexpect\s+you\s+to\s+(?:be\s+)?(?:invited|shortlisted|hired|interviewed|get|receive|land)\b"
+    r"|\b(?:interview|offer|hiring)\s+(?:chances?|odds|likelihood)\b"
+    r"|\b(?:chance|chancen|aussichten)\s+auf\s+(?:(?:ein|eine|einen|die|das|den)\s+)?"
+    r"(?:einladung|vorstellungsgespr\u00e4ch|gespr\u00e4ch|zusage|angebot)\b"
+    r"|\b(?:kans|kansen)\s+op\s+(?:een\s+|het\s+|de\s+)?(?:\w+\s+)?"
+    r"(?:gesprek|sollicitatiegesprek|uitnodiging|aanbod)\b"
+    r"|\b(?:posibilidad|posibilidades|opciones|possibilità)\b[^.!?]{0,40}"
+    r"\b(?:entrevista|oferta|contrat\w*|seleccionad\w*|colloquio|offerta|assunt\w*|selezionat\w*)"
+    r"|\bprobable\b[^.!?]{0,40}\b(?:convoqu|retenu|embauch|recrut|sélectionn)\w*"
+    r"|\b(?:offre|embauche|convocation)\b[^.!?]{0,20}\b(?:est|sera|semble)\s+"
+    r"(?:très\s+|fort\s+|assez\s+)?probable\b"
+    r"|(?:内定|採用|書類|選考|合格|通過)率"
+    r"|(?:内定|採用され|合格|通過|呼ばれ|進め|進む)[^。！？、]{0,3}可能性[はがも][^。！？]{0,10}"
+    r"(?:高い|十分|大きい|あり|ある)"
+    r"|\b\d+(?:[.,]\d+)?\s*(?:prozent|procent|por\s+ciento|pour\s+cent|per\s+cento)\b")
+
+
 # Being ASKED, or a topic COMING UP — the release _ZH_ASKED gives 大概率会被问到,
 # in Japanese, Korean and Spanish. Measured 2026-10-24, each blocked delivery as
 # a forecast: `面接では志望動機を聞かれる可能性が高いです`, `면접에서 프로젝트 경험에
@@ -1064,7 +1090,7 @@ _WORDS = re.compile(
     r"|" + _ZH_RATE + r"|" + _ZH_TENTHS + r"|" + _ZH_PERCENT_SPELLED
     + r"|" + _FORECAST_DE + r"|" + _FORECAST_NL + r"|" + _FORECAST_FR
     + r"|" + _FORECAST_ES_IT + r"|" + _FORECAST_JA + r"|" + _FORECAST_KO
-    + r"|" + _JA_TENTHS
+    + r"|" + _JA_TENTHS + r"|" + _FORECAST_OUTCOME_EXTRA
     + r"|" + _HEDGED_FORECAST
     + r"|" + _CERTAIN_FORECAST
     + r"|" + _RECEIVED_THEN_LIKELY,
@@ -1434,6 +1460,9 @@ def _rate_transitions(text: str):
         yield key, match
 
 
+_QUOTE_EDGES = "\"'“”‘’«»„‚‹›「」『』()[]"
+
+
 def mask_copied_numbers(line: str, corpus: str) -> str:
     """Blank numeric tokens this round captured verbatim, preserving length.
 
@@ -1459,7 +1488,11 @@ def mask_copied_numbers(line: str, corpus: str) -> str:
         if not _NUMERIC_TOKEN.search(token):
             continue
         window = [t[2] for t in tokens[max(0, index - 1):index + 2]]
-        if " " + _normalise(" ".join(window)) + " " in padded:
+        # Quotation marks and brackets the report adds around a verbatim quote
+        # are not part of what was captured: `“plus 8% holiday allowance”`.
+        unquoted = [t.strip(_QUOTE_EDGES) for t in window]
+        if any(" " + _normalise(" ".join(w)) + " " in padded
+               for w in (window, unquoted) if all(w)):
             out[start:end] = " " * (end - start)
     known_exams = {key for key, _ in _exam_results(corpus)}
     for key, (start, end) in _exam_results(line):
