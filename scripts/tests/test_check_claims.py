@@ -1852,3 +1852,11 @@ def test_a_korean_skill_is_matched_as_a_word_with_its_particle():
     assert not check_claims.phrase_in("자바", "자바스크립트")
     assert check_claims.phrase_in("자바", "자바와 스프링으로 API 개발")
     assert check_claims.phrase_in("데이터 분석", "데이터 분석을 담당")
+
+
+def test_a_term_the_leaf_does_not_contain_as_a_phrase_drops_no_qualifier():
+    # _split tokenises by segment, so it finds "Manager, Data" inside
+    # "Assistant Manager - Data" where phrase_in does not. The term is not
+    # sourced there, so the leaf is no relation of it, not a dropped rank.
+    assert check_claims._relate("Manager, Data", "Assistant Manager - Data") \
+        == (None, None)

@@ -103,3 +103,15 @@ def test_workspace_outside_the_store_layout_keeps_master_mutated(tmp_path, capsy
     capsys.readouterr()
     check_claims.main(["--workspace", str(workspace)])
     assert "MASTER_MUTATED" in capsys.readouterr().out
+
+
+def test_unrecorded_edit_before_writeback_breaks_the_chain(ws, capsys):
+    workspace, master = ws
+    grow(master, "hand edit")
+    before = journal.sha256_file(master)
+    grow(master, "tool")
+    record_writeback(master, before)
+    capsys.readouterr()
+    check_claims.main(["--workspace", str(workspace)])
+    out = capsys.readouterr().out
+    assert "MASTER_MUTATED" in out and "MASTER_WRITEBACK" not in out
