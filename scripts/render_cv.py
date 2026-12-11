@@ -1245,6 +1245,21 @@ def skill_groups(profile):
     return out
 
 
+def join_skill_items(items):
+    """Keep complete sentences readable within a comma-separated skills group."""
+    text = items[0]
+    for item in items[1:]:
+        text = text.rstrip()
+        if text.endswith(("。", "！", "？")):
+            separator = ""
+        elif text.endswith((".", "!", "?")):
+            separator = " "
+        else:
+            separator = ", "
+        text += separator + item
+    return text
+
+
 def detail_items(entry):
     """`education[].details` as display lines. A list is several lines — printing
     it whole put Python's `['Thesis on graph databases', 'Grade 1.3']` on the CV
@@ -1338,7 +1353,7 @@ def render_markdown(profile):
         out = ["", f"## {h['skills']}"]
         for label, items in groups:
             lead = f"**{label}:** " if label is not None else ""
-            out.append(f"- {lead}{', '.join(items)}")
+            out.append(f"- {lead}{join_skill_items(items)}")
         return out
 
     def projects():
@@ -1581,7 +1596,7 @@ def render_docx(profile, out_path):
             p = doc.add_paragraph(style="List Bullet")
             if label is not None:
                 p.add_run(f"{label}: ").bold = True
-            p.add_run(", ".join(items))
+            p.add_run(join_skill_items(items))
 
     def projects():
         prs = _entries(profile, "projects")
@@ -2394,7 +2409,7 @@ def build_latex(profile, cjk=None, engine=None, asset_dir=None, asset_stem="cv")
         parts.append(r"\section*{%s}" % h["skills"])
         for label, items in groups:
             lead = r"\textbf{%s:} " % e(label) if label is not None else ""
-            parts.append(r"%s%s\\" % (lead, e(", ".join(items))))
+            parts.append(r"%s%s\\" % (lead, e(join_skill_items(items))))
 
     def projects():
         prs = _entries(profile, "projects")

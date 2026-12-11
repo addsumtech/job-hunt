@@ -1485,6 +1485,18 @@ def test_a_plain_list_of_skills_is_one_unlabelled_group(tmp_path, monkeypatch, c
     assert "Python, SQL, PyTorch" in text, text
 
 
+@pytest.mark.parametrize("fmt", ["md", "docx", "pdf"])
+def test_skill_items_keep_sentence_boundaries(tmp_path, monkeypatch, capsys, fmt):
+    code, text = _cli(tmp_path, monkeypatch, (
+        "skills:\n"
+        "  工具与方法: [熟悉数据清洗。, 负责经营看板原型。]\n"
+        "  Tools: [Built dashboards., Wrote SQL checks.]\n"
+    ), fmt)
+    assert code == 0, capsys.readouterr().err
+    assert "熟悉数据清洗。负责经营看板原型。" in text, text
+    assert "Built dashboards. Wrote SQL checks." in text, text
+
+
 def test_skill_groups_reads_every_shape_the_same_way():
     """One reader for the three renderers: the documented mapping, a plain list
     (one unnamed group — "Skills:" under a "Skills" heading says the word twice),
