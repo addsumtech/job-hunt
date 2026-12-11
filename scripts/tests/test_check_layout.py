@@ -249,7 +249,9 @@ def test_full_page_requirement_rejects_large_blank_bottom(tmp_path):
 
 
 @pytest.mark.parametrize("text", ["本次围绕固定虚构履历进行了11个问答，并非真人面试。",
-                                 "This fixed fictional profile is a synthetic candidate, not a real interview."])
+                                 "This fixed fictional profile is a synthetic candidate, not a real interview.",
+                                 "## 排版检查结果\n\n逐页看过 144 dpi 预览，页边距为 567 twips。",
+                                 "## Layout review results\n\nThe export hash is in `layout-review.yaml`."])
 def test_client_delivery_rejects_internal_test_narration(tmp_path, text):
     ws = tmp_path / "application"
     ws.mkdir()
@@ -347,7 +349,9 @@ def test_printed_content_at_the_bottom_fills_the_page(tmp_path):
 @pytest.mark.parametrize("text", ["本轮只练了技术面，行为面下次再练。",
                                   "这只是练习，并非真人面试，请把反馈当作准备建议。",
                                   "This mock is not a real interview; treat the scores as practice notes.",
-                                  "The role designs synthetic candidate routes for new APIs."])
+                                  "The role designs synthetic candidate routes for new APIs.",
+                                  "## 排版检查结果\n\n简历为一页。请按招聘方要求选用 Word 或 PDF。",
+                                  "## 岗位要求\n\n作品集图片需达到 300 dpi。"])
 def test_audience_check_delivers_real_practice_and_posting_language(text):
     assert deliver.report_audience_findings(text) == []
 

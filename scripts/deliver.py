@@ -111,10 +111,10 @@ MODE_FOLDERS = {k: v for k, v in MODE_FOLDERS_BY_LANG["zh"].items() if k}
 
 
 def report_audience_findings(source: str) -> list[str]:
-    """Keep fixture provenance in the private audit, not the client report.
+    """Keep fixture provenance and technical review notes in the private audit.
 
-    Match fixture provenance only, not words such as '测试' or '模拟面试':
-    those are ordinary job requirements and preparation advice. Practice scope
+    Words such as '测试' or '模拟面试' are ordinary job requirements and
+    preparation advice. Practice scope
     ('本轮只练了技术面', 'a mock is not a real interview') is normal advice to a
     real client, and 'synthetic candidate' is chemistry vocabulary.
     """
@@ -126,8 +126,19 @@ def report_audience_findings(source: str) -> list[str]:
     # A Markdown line break must not split a marker.
     folded = re.sub(r"\s+", " ", source.casefold())
     folded = re.sub(r"(?<=[^\x00-\x7f]) (?=[^\x00-\x7f])", "", folded)
-    return [f"REPORT_INTERNAL_NARRATION: {marker!r}; move test-process notes to the private audit and write advice for the client"
-            for marker in markers if marker in folded]
+    findings = [f"REPORT_INTERNAL_NARRATION: {marker!r}; move test-process notes to the private audit and write advice for the client"
+                for marker in markers if marker in folded]
+    sections = re.split(r"(?m)^ {0,3}#{1,6}[ \t]+", source.casefold())
+    for section in sections[1:]:
+        heading, _, body = section.partition("\n")
+        heading = heading.rstrip(" \t\r#")
+        if re.fullmatch(r"排版(?:检查|复核)(?:结果|记录)?|"
+                        r"(?:layout|formatting) (?:check|review)(?: results?| log)?", heading):
+            if re.search(r"\b(?:\d+\s*dpi|twips?|sha-?256|layout-review\.yaml|check_layout\.py)\b",
+                         body, re.ASCII):
+                findings.append(f"REPORT_INTERNAL_NARRATION: {heading!r}; move layout measurements "
+                                "and verification records to the private layout review")
+    return findings
 
 
 def _replace_unsupported_pdf_symbols(document: object) -> bool:

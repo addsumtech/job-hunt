@@ -28,7 +28,9 @@ stable IDs, computed counts and exact required disclaimers for the checks. Do no
 copy those records into `report.md` or use them as the client PDF source. Do not
 copy an internal `completion.md` into it either. Tool defects, adapter errors,
 tests, developer diagnostics and internal review logs belong only in the private
-workspace.
+workspace. Keep font and margin measurements, render hashes and layout-check
+records in the layout review. In the client report, state the available file
+formats and how to use them when that helps the candidate.
 
 Write `report.md` independently from the checked findings, in the client's
 language. Start with whether the

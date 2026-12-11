@@ -20,6 +20,14 @@ question needs.
 
 ## 0. Before the first question
 
+**With an existing application package:** reuse its workspace path if supplied.
+Otherwise, resolve `paths.profile_dir(name) / "applications"` for the named
+candidate and match the employer and role against the `posting.yaml` files in
+its immediate subdirectories. Reuse the matched workspace with its original
+date. If the match is missing or ambiguous, ask which workspace to use in the
+same message as the round choices below. Keep the lookup within the candidate's
+application directory and any location the user names for this task.
+
 **Without an application package** (the user brought a posting and a CV but no apply run):
 create the workspace with `paths.workspace(...)` as assess does, extract the posting into
 `posting.yaml` per `modes/assess.md` §3, and save the CV the user gave you as `cv.md`.
