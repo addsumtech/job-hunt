@@ -159,7 +159,7 @@ def main(argv=None):
                 (cache / (args.args[0] + '.yaml')).write_bytes(metadata.stdout)
                 if access_for(args.args[0], args.args[1], cache, False) != 'read':
                     raise ValueError('Recorded discovery commands must publish access: read')
-            if not offline:
+            if not offline and not args.workspace:
                 env["OPENCLI_CDP_ENDPOINT"] = session_endpoint()
             command = [node, runtime["opencli"]]
         elif args.tool == "anysearch":
@@ -235,15 +235,27 @@ def main(argv=None):
             root = args.workspace.resolve()
             prefix = args.args[0] + '-' + uuid.uuid4().hex
             out, err = root / 'raw' / (prefix + '.json'), root / 'raw' / (prefix + '.stderr.txt')
-            result = run_prepared(command + args.args, env=env, capture_output=True)
-            out.write_bytes(result.stdout)
-            err.write_bytes(result.stderr)
+            session_error = None
+            try:
+                env["OPENCLI_CDP_ENDPOINT"] = session_endpoint()
+            except SessionUnavailable as exc:
+                session_error = exc
+                exit_code = 1
+                out.write_bytes(b'')
+                err.write_text(f"BROWSER_SESSION_UNAVAILABLE: {exc}\n", encoding='utf-8')
+            else:
+                result = run_prepared(command + args.args, env=env, capture_output=True)
+                exit_code = result.returncode
+                out.write_bytes(result.stdout)
+                err.write_bytes(result.stderr)
             classification = io.StringIO()
             with contextlib.redirect_stdout(classification):
                 status = record_opencli(['--workspace', str(root), '--site', args.args[0],
-                    '--command', args.args[1], '--exit-code', str(result.returncode),
+                    '--command', args.args[1], '--exit-code', str(exit_code),
                     '--stdout-file', str(out), '--stderr-file', str(err),
                     '--command-line', shlex.join(['opencli', *args.args])])
+            if session_error is not None:
+                raise session_error
             print(classification.getvalue(), end='', file=sys.stderr)
             print(out.read_text(encoding='utf-8', errors='replace'), end='')
             print(err.read_text(encoding='utf-8', errors='replace'), end='', file=sys.stderr)

@@ -43,8 +43,8 @@ positive on output this skill's own files mandate:
   not being estimated is not a forecast. Only a closed refusal clause is masked;
   a later prediction and any number remain visible to the scan.
 
-* Dates carrying a four-digit year (`2026/11/30`, `09/2021`) and `24/7`. A
-  deadline is not a score, and neither is a support rota.
+* Dates carrying a four-digit year (`2026/11/30`, `09/2021`), pairs of short
+  hyphenated dates (`12-01 / 09-10`) and `24/7` support rotas.
 
 The candidate's own facts are part of that capture lookup in two forms only,
 both bound by hash: the CV that evidence-blocks.json names, and — in apply mode,
@@ -100,18 +100,20 @@ _URL = re.compile(r"https?://\S+")
 ROADMAP_HORIZON = re.compile(r"(?<![0-9])30\s*/\s*60\s*/\s*90(?![0-9])")
 # Dates and the round-the-clock idiom, not scores. `截止 2026/11/30` and `24/7
 # on-call` both fired SCORE_PATTERN (measured 2026-10-24) on a report's
-# application deadline and a posting's own support rota. A date is recognised by
-# its YEAR — a 19xx/20xx component at either end of the chain (`2026/11/30`,
-# `2021/09`, `2025/26`, `30/11/2026`, `09/2021`) — because no score has a
-# four-digit year as its numerator or its denominator. A bare `11/30` stays a
-# finding: day/month and n/m are indistinguishable without the year.
+# application deadline and a posting's own support rota. Slash-only dates need
+# a 19xx/20xx component at either end (`2026/11/30`, `2021/09`, `09/2021`).
+# WorkBuddy also joined two posting labels as `12-01 / 09-10`, which matched
+# `01 / 09`. Require both complete month-day labels before masking the slash.
+# A bare `11/30` remains indistinguishable from a score.
 _D = r"[0-9０-９]"
 _YEAR = r"(?:[1１][9９]|[2２][0０])" + _D + r"{2}"
 _SLASH = r"[/／]"
+_MONTH_DAY = r"(?:[0０][1-9１-９]|[1１][0-2０-２])[-－](?:[0０][1-9１-９]|[12１２]" + _D + r"|[3３][01０１])"
 _DATE = re.compile(
     r"(?<![0-9０-９.．])(?:"
     + _YEAR + _SLASH + _D + r"{1,2}(?:" + _SLASH + _D + r"{1,2})?"
     + r"|" + _D + r"{1,2}" + _SLASH + r"(?:" + _D + r"{1,2}" + _SLASH + r")?" + _YEAR
+    + r"|" + _MONTH_DAY + r"\s*" + _SLASH + r"\s*" + _MONTH_DAY
     + r")(?![0-9０-９])(?![.．][0-9０-９])")
 ROUND_THE_CLOCK = re.compile(r"(?<![0-9０-９])[2２][4４]\s*[/／]\s*[7７](?![0-9０-９])")
 _MOCK_OPEN = re.compile(r"^\s*MOCK-[A-Z]+-V1\s*$")

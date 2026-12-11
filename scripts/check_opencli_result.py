@@ -260,6 +260,14 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
         message = _error_message(stderr_text)
         result["error_message"] = message
 
+        if (stderr_text or "").startswith("BROWSER_SESSION_UNAVAILABLE:"):
+            result["classification"] = "transport"
+            result["signal_id"] = "browser-session-unavailable"
+            result["remedy"] = (
+                "The browser connection failed before OpenCLI could read the site. "
+                "Follow the browser handoff and keep the source pending until the user replies.")
+            return result
+
         # A machine-readable refusal remains a refusal when its English wording
         # changes. Measured on 51job 1.8.7: ANTI_BOT / Aliyun WAF slider, which
         # matched none of the old Chinese-only slider patterns.

@@ -155,3 +155,38 @@ def test_recorded_opencli_search_reaches_the_process_with_existing_raw(
     assert (raw / "opencli-help" / "51job.yaml").read_bytes() == b"captured help"
     assert len(list(raw.glob("51job-*.json"))) == 2
     assert capsys.readouterr().out == "[]\n[]\n"
+
+
+def test_recorded_opencli_search_keeps_failed_session_evidence(tmp_path, monkeypatch):
+    import opencli_meta
+    import search_capture
+
+    root = _root(tmp_path)
+    record = root / "runtime.json"
+    record.write_text(json.dumps({**json.loads(record.read_text()), "node": "node"}))
+    ws = tmp_path / "round"
+    ws.mkdir()
+
+    def run(cmd, **kwargs):
+        if "--help" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=b"captured help")
+        if "endpoint" in cmd:
+            return subprocess.CompletedProcess(cmd, 1, stderr="The browser session was stopped.")
+        pytest.fail("the adapter must not run without a browser session")
+
+    monkeypatch.setattr(run_tool.subprocess, "run", run)
+    monkeypatch.setattr(search_capture, "preflight", lambda *args: None)
+    monkeypatch.setattr(opencli_meta, "access_for", lambda *args: "read")
+    args = ["--root", str(root), "--browser", "chrome", "--workspace", str(ws),
+            "opencli", "weixin", "search", "北京 数据产品经理", "-f", "json"]
+
+    with pytest.raises(run_tool.SessionUnavailable, match="browser session was stopped"):
+        run_tool.main(args)
+
+    call = json.loads((ws / "journal.jsonl").read_text())
+    assert (call["action"], call["site"], call["command"]) == ("adapter_call", "weixin", "search")
+    assert (call["classification"], call["row_count"], call["exit_code"], call["empty_result"]) == (
+        "transport", 0, 1, False)
+    assert call["signal_id"] == "browser-session-unavailable"
+    assert pathlib.Path(call["stdout_file"]).read_bytes() == b""
+    assert "BROWSER_SESSION_UNAVAILABLE" in pathlib.Path(call["stderr_file"]).read_text()
