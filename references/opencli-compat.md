@@ -2,8 +2,8 @@
 
 OpenCLI remains the default reader. The optional patches here address defects
 reproduced with `@jackwener/opencli` 1.8.7; they are maintained by this skill,
-not an OpenCLI upstream release. Before the first BOSS, Indeed, 51job, LinkedIn or
-Nowcoder read, the agent
+not an OpenCLI upstream release. Before the first BOSS, Indeed, 51job, LinkedIn,
+Upwork or Nowcoder read, the agent
 runs the read-only check below. If all affected bytes match the known original or
 patched version, apply automatically; users need not copy commands or approve
 this reversible local compatibility repair. Unknown versions or custom edits
@@ -12,8 +12,12 @@ use the normal reader, or the browser fallback when incompatibility is diagnosed
 
 ## Diagnosed defects
 
+The 2026-12-12 checks of LinkedIn, Upwork and Nowcoder ran registered reader functions or pipelines against the daily browser. The basic search and detail results below do not certify the CLI launcher or untested filters.
+
 | Observed defect | Narrow repair | Verified scope |
 |---|---|---|
+| LinkedIn first-page job cards may be visible even if the original search reader cannot retrieve them | Read the rendered job cards with their public IDs for simple searches. Keep the requested offset and advanced filters on the original path. | 2026-12-12, Beijing search with a limit of three, first title and ID matched a 752-character detail |
+| Upwork displays job tiles without the expected search state | Read the rendered tiles if no structured jobs are available. Preserve login and verification stops and leave missing pay blank. | 2026-12-12, ten data analytics listings, first ID and title matched an 804-character detail |
 | BOSS headhunter detail may omit address/recruiter containers and use a plain h1; swallowed DOM errors become a false login refusal | Tolerate absent optional containers, recognize the detail title, ignore hidden login templates, navigate once with bounded render polling, and keep recommendation cards out of employer metadata | Shanghai original detail live on 2026-10-31 plus extraction/error regressions |
 | 51job's `/pc/search?keyword=…&searchType=2` navigation times out while `/pc/search` renders results | Open the plain entry page; retain the existing keyword, area and limit in the search API request | Python / Shanghai / 3 rows on 2026-09-09 |
 | 51job detail mislabels a current slider as a parsing error, shifts company attributes and loses address/paragraph breaks | Recognize the observed slider instructions as `ANTI_BOT`; use labelled company icons and the full address; preserve HTML line breaks | Beijing live detail on 2026-09-12 plus current/old DOM regressions |
@@ -27,6 +31,7 @@ use the normal reader, or the browser fallback when incompatibility is diagnosed
 | LinkedIn rejects a country-qualified location such as `Shanghai, China` with HTTP 400 | Encode each Rest.li value without turning location commas into query separators; use the observed job-card decoration version | Live Shanghai, China search on 2026-10-07 |
 | LinkedIn's inline job data contains a complete description, but the adapter emits an empty string | Join the matching job ID across inline payloads, preserve its description, wait for delayed content and reject empty descriptions | Live complete detail on 2026-10-07 and bounded-wait regressions |
 | LinkedIn redirects a job to `/jobs/search-results/` with a collapsed description | Check the requested ID against the page and the single job link enclosing “About the job”. Expand only that section and wait for its body. Reject mixed or stale panes. | Beijing detail through the last bonus qualification on 2026-12-12 |
+| Nowcoder experience returned an empty object with interview posts visible | Read the public interview center on page one. Keep article IDs and feed UUIDs distinct. | 2026-12-12, four cards and a matching 797-character complete interview post |
 | Nowcoder long articles are returned with a UUID that its detail endpoint cannot resolve; descriptions are cut at 500 characters | Carry the numeric long-article ID, retain moment UUIDs, read the complete available content and `createTime`, and preserve access errors | Live recommendation; free-article and ID/error regressions |
 | Nowcoder post search silently drops flat records | Read both flat and nested post fields and keep only results with a title and resolvable ID | Live keyword search and complete Xiaomi interview post on 2026-12-12 |
 | Nowcoder returns a paid preview with HTTP 200 | Carry `content_complete` and `content_access` from its access flags; the result classifier refuses to count a preview as full detail | Recorded paid-preview and free-article responses; no restricted content retrieved |
@@ -34,7 +39,7 @@ use the normal reader, or the browser fallback when incompatibility is diagnosed
 ## Check, apply, revert
 
 `python scripts/opencli_compat.py --site indeed` is read-only; substitute `51job`,
-`linkedin`, `nowcoder` or `boss` for those adapters. It checks the installed package version and exact source hashes.
+`linkedin`, `upwork`, `nowcoder` or `boss` for those adapters. It checks the installed package version and exact source hashes.
 Unknown versions, official-source drift, or local edits are refused, not guessed
 at. Exact hashes of earlier patches shipped by this skill are recognized as
 `previous_patch` and can be upgraded or reverted; user edits remain untouched.

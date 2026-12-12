@@ -48,12 +48,24 @@ Stop at login, verification or restricted content. A search hit alone is a lead.
 
 - **Xiaohongshu** — Run `search`, then `note` with the exact returned link.
   Keep signed links private. The field/value rows describe one note. Compare
-  `content` with the visible description and check images separately when they
-  carry the information. A title or engagement counts alone leave the body unread.
+  `content` with the visible description. When the information is in the
+  carousel, record each distinct slide number and wait for its image to load.
+  Check the picture itself or use local OCR on the fixed picture area, then
+  verify the important lines visually. A moving slide can still report the
+  next slide's coordinates. Identical text across different pictures often
+  means the adjacent description was read repeatedly. Correct the crop or
+  mark the unread slides. Ignore duplicate wrapping slides, avatars and
+  recommendations. Keep only the useful question or observation in the advice.
 - **Douyin** — `search` returns the creator's caption in `desc`. Match the
   video ID on the original page and check the relevant footage, speech or
-  subtitles. Record the portion checked. Sampled frames support only what is
-  visible in them. If playback is unavailable, report caption-only coverage.
+  subtitles. Prefer time-coded captions. If speech matters and accessible
+  playback has no captions, use the available local transcription tool on
+  that video's own audio without starting foreground playback. Match timestamps
+  to subtitles or listen back before relying on a detail. Check names, figures
+  and any stray words over music or silence. Record the portion checked and
+  whether it was heard, transcribed or only seen in frames. If playback is
+  unavailable, report caption-only coverage. Treat a creator's interview
+  account as a practice prompt, never as proof of the employer's current policy.
 - **Toutiao** — OpenCLI 1.8.7 lacks a public keyword and article reader.
   Record that limitation and use the daily-browser fallback above. Choose
   资讯 on `so.toutiao.com` (`pd=information`), follow the result's actual

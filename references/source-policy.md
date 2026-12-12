@@ -109,10 +109,11 @@ These are not a separate schema — they are the `JobListingEvidence` fields tha
 | verification status | `verification`: `fresh_verified` \| `collected_unverified` \| `stale_possible` | `BAD_ENUM` |
 | original URL | `url`, verbatim from an adapter response | `URL_NOT_FROM_ADAPTER` |
 
-The retired policy's screenshot / visible-capture extraction methods are gone:
-there is no OCR pipeline in this skill and there will not be one. A screenshot the
-user pastes is `user_paste`, and if it cannot be read, the honest output is
-`insufficient_evidence`, not a guess.
+Screenshots and automated transcription do not establish a verified job.
+Local OCR can help read supplementary images under
+`references/supplementary-sources.md`. Check any consequential claim against
+the original. A screenshot the user pastes is `user_paste`. If it cannot be
+read, use `insufficient_evidence`.
 
 ## Source tiers apply to ACTIONS, not to rows
 

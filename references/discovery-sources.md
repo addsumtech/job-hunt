@@ -88,6 +88,11 @@ adapters:
     caps: {rows_per_round: 25, pages_per_round: 2}
     other_read_commands: [jobs-preferences, people-search]
     notes: >-
+      For a first page without advanced filters, try the plain keyword,
+      country-qualified location and limit. The 1.8.7 adapter read three Beijing
+      cards on 2026-12-12 and job-detail matched the first title and ID after
+      redirection. This tested the adapter through the daily browser, separately
+      from the command-line date above. Other filters remain unverified.
       RUN 2026-10-07 (OpenCLI 1.8.7 plus the versioned compatibility patches):
       a Shanghai, China search returned two current jobs, and job-detail
       returned the first job's complete description from matching inline job
@@ -155,8 +160,12 @@ adapters:
     notes: >-
       Freelance/contract work, not salaried postings — the row carries `budget`
       and `type` instead of a salary band, so a fit verdict built on salary
-      constraints does not apply. Login is required and the account was logged
-      out on 2026-08-09; expect not_logged_in.
+      constraints does not apply. The patched 1.8.7 search returned ten visible
+      jobs and the first detail matched its ID and title on 2026-12-12. The check
+      ran the adapter in the daily browser. The full CLI invocation, location
+      filter and later pages remain unverified. Read missing
+      pay and terms from the detail when available. Require login only at an
+      actual wall, never on the presence of a Sign in link.
   nowcoder:
     domain: www.nowcoder.com
     login_state_2026_08_09: not_logged_in
@@ -176,9 +185,11 @@ adapters:
       not the separate content UUID. Detail also accepts observed discuss and
       feed/main/detail URLs. A paid-column preview is marked
       content_complete=false and content_access=paid_preview; never count it
-      as a full article or retry restricted content. These live checks cover
-      recommend and detail only; search and experience ID handling have
-      offline regressions, not a newly verified full live flow.
+      as a full article or retry restricted content. On 2026-12-12 the patched
+      search and experience adapters returned a matching full interview post
+      each through the daily browser. Use experience page 1 for recent posts
+      and search for a specific employer. Posted interviews are personal
+      accounts. They do not confirm a vacancy or a fixed interview process.
       An interview-experience (面经) source, not a job source. search /
       experience / papers / detail are strategy=cookie and need a logged-in
       session. Only companies / jobs / hot / topics / trending / recommend /

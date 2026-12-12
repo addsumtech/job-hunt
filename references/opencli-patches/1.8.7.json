@@ -161,12 +161,23 @@
     {
       "path": "linkedin/search.js",
       "base_sha256": "d06229e85d586203a42cd1552d41bf8f1c70302ab37e9bc7882545de2eb5cd1f",
-      "patched_sha256": "d1375c4826bc5aac2adfb13d170c01324bbb8c613f3ae6e58d56d7af84b95bc3",
+      "patched_sha256": "4fcb740e0c4bad2ee88d834bf8ef1d66c3157cd8f5a8cf5bfc9dabdda8d584a2",
       "replacements": [
         {
           "old": "function buildVoyagerSearchQuery(input) {\n    const hasFilters = input.companyIds.length ||\n        input.experienceLevels.length ||\n        input.jobTypes.length ||\n        input.datePostedValues.length ||\n        input.remoteTypes.length;\n    const parts = [\n        'origin:' + (hasFilters ? 'JOB_SEARCH_PAGE_JOB_FILTER' : 'JOB_SEARCH_PAGE_OTHER_ENTRY'),\n        'keywords:' + input.keywords,\n    ];\n    if (input.location) {\n        parts.push('locationUnion:(seoLocation:(location:' + input.location + '))');\n    }\n    const filters = [];\n    if (input.companyIds.length)\n        filters.push('company:List(' + input.companyIds.join(',') + ')');\n    if (input.experienceLevels.length)\n        filters.push('experience:List(' + input.experienceLevels.join(',') + ')');\n    if (input.jobTypes.length)\n        filters.push('jobType:List(' + input.jobTypes.join(',') + ')');\n    if (input.datePostedValues.length)\n        filters.push('timePostedRange:List(' + input.datePostedValues.join(',') + ')');\n    if (input.remoteTypes.length)\n        filters.push('workplaceType:List(' + input.remoteTypes.join(',') + ')');\n    if (filters.length)\n        parts.push('selectedFilters:(' + filters.join(',') + ')');\n    parts.push('spellCorrectionEnabled:true');\n    return '(' + parts.join(',') + ')';\n}\nfunction buildVoyagerUrl(input, offset, count) {\n    const params = new URLSearchParams({\n        decorationId: 'com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-220',\n        count: String(count),\n        q: 'jobSearch',\n    });\n    const query = encodeURIComponent(buildVoyagerSearchQuery(input))\n        .replace(/%3A/gi, ':')\n        .replace(/%2C/gi, ',')\n        .replace(/%28/gi, '(')\n        .replace(/%29/gi, ')');\n    return '/voyager/api/voyagerJobsDashJobCards?' + params.toString() + '&query=' + query + '&start=' + offset;\n}\n",
           "new": "// Encode leaf values before adding Rest.li's structural punctuation. Encoding\n// the completed query and then restoring every comma corrupts e.g. Shanghai, China.\nfunction encodeRestliValue(value) {\n    return encodeURIComponent(String(value)).replace(/[!'()*]/g,\n        char => '%' + char.charCodeAt(0).toString(16).toUpperCase());\n}\nfunction buildVoyagerSearchQuery(input) {\n    const hasFilters = input.companyIds.length ||\n        input.experienceLevels.length ||\n        input.jobTypes.length ||\n        input.datePostedValues.length ||\n        input.remoteTypes.length;\n    const parts = [\n        'origin:' + (hasFilters ? 'JOB_SEARCH_PAGE_JOB_FILTER' : 'JOB_SEARCH_PAGE_OTHER_ENTRY'),\n        'keywords:' + encodeRestliValue(input.keywords),\n    ];\n    if (input.location) {\n        parts.push('locationUnion:(seoLocation:(location:' + encodeRestliValue(input.location) + '))');\n    }\n    const filters = [];\n    if (input.companyIds.length)\n        filters.push('company:List(' + input.companyIds.join(',') + ')');\n    if (input.experienceLevels.length)\n        filters.push('experience:List(' + input.experienceLevels.join(',') + ')');\n    if (input.jobTypes.length)\n        filters.push('jobType:List(' + input.jobTypes.join(',') + ')');\n    if (input.datePostedValues.length)\n        filters.push('timePostedRange:List(' + input.datePostedValues.join(',') + ')');\n    if (input.remoteTypes.length)\n        filters.push('workplaceType:List(' + input.remoteTypes.join(',') + ')');\n    if (filters.length)\n        parts.push('selectedFilters:(' + filters.join(',') + ')');\n    parts.push('spellCorrectionEnabled:true');\n    return '(' + parts.join(',') + ')';\n}\nfunction buildVoyagerUrl(input, offset, count) {\n    const params = new URLSearchParams({\n        decorationId: 'com.linkedin.voyager.dash.deco.jobs.search.JobSearchCardsCollection-221',\n        count: String(count),\n        q: 'jobSearch',\n    });\n    const query = buildVoyagerSearchQuery(input);\n    return '/voyager/api/voyagerJobsDashJobCards?' + params.toString() + '&query=' + query + '&start=' + offset;\n}\n"
+        },
+        {
+          "old": "async function fetchJobCards(page, input) {",
+          "new": "function readLinkedInCards() {\n    const rows = [], seen = new Set();\n    for (const card of document.querySelectorAll('[role=\"button\"][componentkey^=\"job-card-component-ref-\"]')) {\n        const id = card.getAttribute('componentkey').match(/^job-card-component-ref-([0-9]+)$/)?.[1];\n        const fields = Array.from(card.querySelectorAll('p'), p => p.innerText.trim());\n        const [title, company, location] = fields;\n        if (!id || seen.has(id) || !title || !company || !location) continue;\n        seen.add(id);\n        const listed = fields.slice(3).find(s => /^(?:Reposted|Posted) /i.test(s)) || '';\n        rows.push({rank: rows.length + 1, title, company, location, listed: listed.split(String.fromCharCode(10))[0],\n            salary: '', url: 'https://www.linkedin.com/jobs/view/' + id + '/'});\n    }\n    return rows;\n}\n\nasync function fetchJobCards(page, input) {"
+        },
+        {
+          "old": "        const data = await fetchJobCards(page, input);",
+          "new": "        // The first screen already contains these jobs. Advanced filters\n        // and pagination must still use the requested search parameters.\n        const simple = !start && !companyIds.length && !input.experienceLevels.length &&\n            !input.jobTypes.length && !input.datePostedValues.length && !input.remoteTypes.length;\n        const visible = simple ? await page.evaluate('(' + readLinkedInCards.toString() + ')()') : null;\n        const data = Array.isArray(visible) && visible.length\n            ? visible.slice(0, limit) : await fetchJobCards(page, input);"
         }
+      ],
+      "previous_patched_sha256": [
+        "d1375c4826bc5aac2adfb13d170c01324bbb8c613f3ae6e58d56d7af84b95bc3"
       ]
     },
     {
@@ -194,12 +205,23 @@
     {
       "path": "nowcoder/experience.js",
       "base_sha256": "48e9750a6f809d938c68a57f53999f7235c5d54ab2ffbc608f5015a04a8690ae",
-      "patched_sha256": "eb6f5dac4fb4a9227664211e6a4e6322b54b7a27dcf7ed7dd1494414ceebd973",
+      "patched_sha256": "4399f66b9a3c66ae459f521cb3fb242179b5d767f9b6d3d0ba65d532826c3ab7",
       "replacements": [
         {
           "old": "item.contentData?.uuid || item.contentData?.id || item.contentId || ''",
           "new": "item.contentData?.id || item.contentId || ''"
+        },
+        {
+          "old": "{ navigate: 'https://www.nowcoder.com' },",
+          "new": "{ navigate: 'https://www.nowcoder.com/interview/center' },\n        { wait: 2 },"
+        },
+        {
+          "old": "  const limit = \\${{ args.limit }};",
+          "new": "  const limit = \\${{ args.limit }};\n  if (page === 1) {\n    const rows = [], ids = new Set();\n    for (const link of document.querySelectorAll('a.feed-text[href]')) {\n      if (link.hostname !== 'www.nowcoder.com') continue;\n      const id = link.pathname.match(/^[/]discuss[/]([0-9]+)[/]?$/)?.[1] ||\n                 link.pathname.match(/^[/]feed[/]main[/]detail[/]([a-f0-9]{32})[/]?$/i)?.[1];\n      const title = link.parentElement?.previousElementSibling?.innerText?.trim();\n      if (!title || !id || ids.has(id)) continue;\n      ids.add(id);\n      rows.push({rank: rows.length + 1, title, id, url: link.origin + link.pathname});\n      if (rows.length >= limit) break;\n    }\n    if (rows.length) return rows;\n  }\n"
         }
+      ],
+      "previous_patched_sha256": [
+        "eb6f5dac4fb4a9227664211e6a4e6322b54b7a27dcf7ed7dd1494414ceebd973"
       ]
     },
     {
@@ -337,6 +359,25 @@
       ],
       "previous_patched_sha256": [
         "1162359688f9c4213f2102a3384eaa23493bd42fd09d24bb5f67d052b795788e"
+      ]
+    },
+    {
+      "path": "upwork/search.js",
+      "base_sha256": "9f93ebd5d13d372410025eebee28cf74d100f354a92beacaddad36dd43d95fd1",
+      "patched_sha256": "2ed5752a7cf87826cedb9950c9678dcc30bb13f93924b4f6e9440e497c888854",
+      "replacements": [
+        {
+          "old": "cli({",
+          "new": "function readUpworkTiles() {\n    const jobs = [], seen = new Set();\n    for (const tile of document.querySelectorAll('article[data-test=\"JobTile\"]')) {\n        const a = tile.querySelector('h2 a[href*=\"/jobs/\"]');\n        if (!a || a.hostname !== 'www.upwork.com' || !a.pathname.startsWith('/jobs/')) continue;\n        const ciphertext = a.pathname.match(/(~0[12][0-9]+)\\/?$/)?.[1];\n        const title = a.innerText.trim();\n        if (!ciphertext || !title || seen.has(ciphertext)) continue;\n        seen.add(ciphertext);\n        const field = key => tile.querySelector('[data-test=\"' + key + '\"]')?.innerText.trim() || '';\n        const label = field('job-type-label');\n        jobs.push({ciphertext, title,\n            type: /hourly/i.test(label) ? 2 : /fixed/i.test(label) ? 1 : null,\n            tierText: field('experience-level'),\n            publishedOn: field('job-pubilshed-date').replace(/^(?:usnuxt_Posted_[0-9]+|Posted)\\s*/i, ''),\n            attrs: Array.from(tile.querySelectorAll('[data-test=\"token\"]'), t => ({prettyName: t.innerText.trim()}))});\n    }\n    return jobs;\n}\n\ncli({"
+        },
+        {
+          "old": "const haveState = () => !!(window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch);",
+          "new": "const haveState = () => !!(window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch) ||\n                    !!document.querySelector('article[data-test=\"JobTile\"] h2 a[href*=\"/jobs/\"]');"
+        },
+        {
+          "old": "const state = window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch;",
+          "new": "const state = window.__NUXT__ && window.__NUXT__.state && window.__NUXT__.state.jobsSearch;\n                const tiles = !onLogin && !challenge && !state?.jobs?.length\n                    ? (${readUpworkTiles.toString()})() : [];\n                if (tiles.length) return {ready: true, onLogin, challenge, jobsPresent: true, jobs: tiles};"
+        }
       ]
     }
   ]

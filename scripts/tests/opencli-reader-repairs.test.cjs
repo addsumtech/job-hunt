@@ -453,3 +453,75 @@ test('weixin stops at verification, denials and explicit no-results, without mis
         assert.equal(page.visits.length, 2);
     }
 });
+
+test('LinkedIn reads complete first-page job cards only and respects advanced filters', async () => {
+    const source = changed('linkedin/search.js', 'async function fetchJobCards(page, input)');
+    const readCards = source.slice(0, source.indexOf('async function fetchJobCards'));
+    const card = (key, ...values) => ({
+        getAttribute: name => name === 'componentkey' ? key : '',
+        querySelectorAll: () => values.map(innerText => ({ innerText })),
+    });
+    const item = card('job-card-component-ref-12345', 'Product manager', 'Org', 'Beijing', 'Posted 3 days ago\n3 days ago');
+    const document = {querySelectorAll: () => [item, item, card('job-card-component-ref-12', 'No company'),
+        card('other-222', 'Feedback', 'Org', 'Beijing'), card('job-card-component-ref-23456', 'Analyst', 'Group', 'London')]};
+    const search = changed('linkedin/search.js', 'const data = await fetchJobCards');
+    const fetchJobCards = async () => ['original'];
+    const page = {evaluate: async code => vm.runInNewContext(code, {document})};
+    const run = (overrides = {}, start = 0) => vm.runInNewContext(readCards +
+        '\n(async()=>{' + search + '\nreturn data;})()', {page, start, limit: 1, companyIds: [], fetchJobCards,
+            input: {experienceLevels: [], jobTypes: [], datePostedValues: [], remoteTypes: [], ...overrides}});
+    const result = await run();
+    assert.equal(result.length, 1);
+    assert.equal(result[0].listed, 'Posted 3 days ago');
+    assert.equal(result[0].url, 'https://www.linkedin.com/jobs/view/12345/');
+    assert.equal(result[0].title, 'Product manager');
+    assert.deepEqual(await run({ remoteTypes: ['remote'] }), ['original']);
+    assert.deepEqual(await run({}, 20), ['original']);
+    document.querySelectorAll = () => [];
+    assert.deepEqual(await run(), ['original']);
+});
+
+test('Upwork uses a visible job tile only for a real Upwork detail ID', () => {
+    const source = changed('upwork/search.js', 'cli({');
+    const read = source.slice(0, source.indexOf('cli({'));
+    const tile = (pathname, title = 'Marketing analyst', hostname = 'www.upwork.com') => ({
+        querySelector: selector => selector.startsWith('h2') ? {hostname, pathname, innerText: title}
+            : selector.includes('job-type') ? {innerText: 'Hourly'} : null,
+        querySelectorAll: () => [{innerText: 'SQL'}],
+    });
+    const path = '/jobs/Marketing_~021234567890123456789/';
+    const document = {querySelectorAll: () => [tile(path), tile(path), tile(path, 'Fake', 'wrong.example'),
+        tile('/jobs/no-id/'), tile('/jobs/~0223456/', '  '), tile('/search/~0212345/')]};
+    const jobs = vm.runInNewContext(read + ';readUpworkTiles()', {document});
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].ciphertext, '~021234567890123456789');
+    assert.equal(jobs[0].type, 2);
+    assert.equal(jobs[0].attrs[0].prettyName, 'SQL');
+    const useTiles = vm.runInNewContext(read + ';`' + changed('upwork/search.js', 'const state = window.') + '`');
+    const fallback = state => vm.runInNewContext('(() => {' + useTiles + '\n})()',
+        {document, window: {__NUXT__: {state: {jobsSearch: state.jobs}}}, onLogin: state.login, challenge: state.challenge});
+    assert.equal(fallback({}).jobs.length, 1);
+    assert.equal(fallback({login: true}), undefined);
+    assert.equal(fallback({challenge: true}), undefined);
+    assert.equal(fallback({jobs: {jobs: [{title: 'Full listing'}]}}), undefined);
+});
+
+test('Nowcoder interview center keeps only article and feed links, with their own titles', () => {
+    const patch = changed('nowcoder/experience.js', 'const limit');
+    const read = patch.slice(patch.indexOf('  if (page === 1)'));
+    const link = (pathname, title = 'AI interview', hostname = 'www.nowcoder.com') => ({
+        hostname, pathname, origin: 'https://' + hostname,
+        parentElement: {previousElementSibling: {innerText: title}},
+    });
+    const document = {querySelectorAll: () => [link('/discuss/1234'), link('/discuss/1234'),
+        link('/discuss/5678', ''), link('/discuss/9999', 'Other', 'other.example'),
+        link('/unrelated/1234'), link('/feed/main/detail/' + uuid, 'Product interview')]};
+    const run = (page, limit) => vm.runInNewContext('(() => {' + read + '})()', {document, page, limit});
+    const rows = run(1, 4);
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].id, '1234');
+    assert.equal(rows[1].id, uuid);
+    assert.equal(rows[1].title, 'Product interview');
+    assert.equal(run(1, 1).length, 1);
+    assert.equal(run(2, 4), undefined);
+});
