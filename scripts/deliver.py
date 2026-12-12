@@ -2118,9 +2118,33 @@ def _delivery_sources(workspace: pathlib.Path, make_pdf: bool,
                       and not (make_pdf and p.name == "report.pdf")]
 
 
+def _unchanged_brief(root, deliveries, workspace, make_pdf):
+    """Reuse the apply copy only for the same application in the same consultation."""
+    source = workspace / "interview-brief.md"
+    if not source.is_file():
+        return None
+    entry = next((d for d in reversed(deliveries)
+                  if d["workspace"] == str(workspace) and d["mode"] == "apply"), None)
+    if not entry:
+        return None
+    try:
+        for suffix in ((".md", ".pdf") if make_pdf else (".md",)):
+            current = source.with_suffix(suffix)
+            relative = pathlib.Path(entry["folder"]) / client_path(pathlib.Path(current.name), workspace)
+            prior = root / relative
+            digest = entry["files"].get(relative.as_posix())
+            if (not digest or not prior.is_file() or prior.is_symlink()
+                    or journal.sha256_file(prior) != digest
+                    or (current.is_file() and journal.sha256_file(current) != digest)):
+                return None
+        return prior
+    except OSError:
+        return None
+
+
 def deliver(workspace: pathlib.Path, dest: pathlib.Path, slug: str,
             make_pdf: bool = True, include_applications: bool | None = None,
-            notices: list[str] | None = None
+            notices: list[str] | None = None, prior_brief: pathlib.Path | None = None
             ) -> tuple[list[pathlib.Path], list[str]]:
     """Copy and render into `dest`. Returns (written, notes).
 
@@ -2164,6 +2188,9 @@ def deliver(workspace: pathlib.Path, dest: pathlib.Path, slug: str,
                 report_font, font_origin = meta["cjk_font"], name
                 break
     applying, sources = _delivery_sources(workspace, make_pdf, include_applications)
+    if prior_brief is not None:
+        sources = [p for p in sources if p.stem != "interview-brief"]
+        notices.append(f"NOTICE_BRIEF_UNCHANGED: the interview brief is unchanged. Use {prior_brief}")
 
     # Validate all requested Word files before copying anything. This also covers
     # hand-authored reports/statements and formatting split across Word runs.
@@ -2392,9 +2419,11 @@ def main(argv: list[str] | None = None) -> int:
              if not folder else [])
 
     notices: list[str] = []
+    prior_brief = (_unchanged_brief(dest, deliveries, ws, not args.no_pdf)
+                   if mode == "interview" and not include_applications else None)
     written, notes = deliver(ws, out, ws.name, make_pdf=not args.no_pdf,
                              include_applications=include_applications,
-                             notices=notices)
+                             notices=notices, prior_brief=prior_brief)
     if not written:
         for note in notes:
             print(f"DELIVER_LAYOUT_OR_INPUT_REFUSED: {note}", file=sys.stderr)

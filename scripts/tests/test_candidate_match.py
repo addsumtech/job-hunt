@@ -396,6 +396,38 @@ def test_even_a_well_matched_job_needs_fresh_verification(tmp_path, capsys, veri
     ({"description_suffix": "No longer accepting applications."}, "POSTING_CLOSED"),
     ({"validThrough": "2026-08-08"}, "POSTING_CLOSED"),
     ({"datePosted": "2026-05-01"}, "POSTING_TOO_OLD"),
+    ({"listed": "Posted 4 months ago"}, "POSTING_TOO_OLD"),
+    ({"description_suffix": "\n42 天前发布"}, "POSTING_TOO_OLD"),
+    ({"description_suffix": "\n发布于 6 周前"}, "POSTING_TOO_OLD"),
+    ({"description_suffix": "\n30+ days ago"}, "POSTING_TOO_OLD"),
+    ({"description_suffix": "\nReposted 30 days ago"}, None),
+    ({"description_suffix": "\nWe started expanding our team 2 years ago."}, None),
+    ({"description_suffix": "\n报名截止时间为 2026 年 8 月 5 日。"}, "POSTING_CLOSED"),
+    ({"description_suffix": "\n简历投递截止：2026/08/09 23:59"}, None),
+    ({"description_suffix": "\nApplication deadline: 2026-08-08"}, "POSTING_CLOSED"),
+    ({"description_suffix": "\nWe are no longer accepting applications for this position."},
+     "POSTING_CLOSED"),
+    ({"description_suffix": "\n通过面试后须缴纳培训费500元，缴清后方可入职。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n报名需交 200 元资料费，录取后退还。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n须先缴纳服装押金，方可上岗。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\nA refundable deposit of $100 is required before onboarding."},
+     "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\nYou must pay a $150 training fee before starting."}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n请警惕“入职前先交押金”的骗局，切勿转账。"}, None),
+    ({"description_suffix": "\n防骗提醒：入职前请先缴纳押金属于诈骗，切勿转账。"}, None),
+    ({"description_suffix": "\n招聘说明：入职前需交押金，试用后退回。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n面试通过后需先支付 100 元工装费。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n先交押金再安排上岗。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n候选人须先付培训费 500 元才能入职。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "\n求职者无需先付培训费。"}, None),
+    ({"description_suffix": "\n发布于 2026 年 6 月 21 日"}, "POSTING_TOO_OLD"),
+    ({"description_suffix": "\n职位有效期至 2026-08-08"}, "POSTING_CLOSED"),
+    ({"description_suffix": "\n通过面试后无需缴纳培训费。培训由公司承担。"}, None),
+    ({"description_suffix": "\nYou will never be required to pay a training fee."}, None),
+    ({"description_suffix": "\n培训费由公司支付，五险一金按时缴纳。"}, None),
+    ({"description_suffix": "\n上次活动报名截止日期为 2025 年 12 月 1 日。"}, None),
+    ({"text": "Accepting applications\nSimilar jobs\nAnother role\nApplications closed."}, None),
+    ({"text": "本职位开放申请。\n猜你喜欢\n其他岗位\n该岗位已停止招聘。"}, None),
     ({"description_suffix": "入职前需先缴纳500元保证金。"}, "UPFRONT_PAYMENT"),
     ({"description_suffix": "Applicants must pay a training fee before starting."}, "UPFRONT_PAYMENT"),
     ({"description_suffix": "本岗位不收取费用。请警惕要求预付押金的骗局。"}, None),
@@ -415,5 +447,50 @@ def test_posting_checks_use_the_actual_detail_even_when_not_quoted(tmp_path, cap
     result, captured = run(workspace, capsys)
     if code:
         assert result == 1 and captured.out.count(code) == 1, captured.out
+    else:
+        assert result == 0, captured.out
+
+
+def test_relative_age_in_the_actual_card_never_promotes_a_stale_role():
+    row = {"id": "sample", "retrieved_at": "2026-12-12T08:39:48Z",
+           "raw_text": "DiDi\nProduct Specialist\nBeijing, China\n·\n4 months ago\n·\nOver 100 applicants"}
+    brief = {"max_age_days": 30}
+    assert gate._posting_findings(row, [], brief, True)[0].startswith("POSTING_TOO_OLD")
+    assert gate._posting_findings(row, [], brief, False) == []
+    row["raw_text"] = "Posted 30 days ago"
+    assert gate._posting_findings(row, [], brief, True) == []
+    row["raw_text"] = "Posted 31 days ago"
+    assert gate._posting_findings(row, [], brief, True)
+
+
+def test_future_deadline_and_related_job_must_not_change_primary_listing():
+    row = {"id": "sample", "retrieved_at": "2026-12-12T08:39:48Z",
+           "raw_text": "报名截止日期为2026年12月13日。\n相关推荐\n入职前请先交培训费。"}
+    assert gate._posting_findings(row, [], {}, True) == []
+    row["raw_text"] = "报名截止日期为2026年12月11日。\n相关推荐\n入职前请先交培训费。"
+    assert [s.partition(":")[0] for s in gate._posting_findings(row, [], {}, False)] == ["POSTING_CLOSED"]
+
+
+@pytest.mark.parametrize("filename,field,value,expected", [
+    ("51job-1.json", "issueDate", "2026-06-18 11:48:21", "POSTING_TOO_OLD"),
+    ("51job-1.json", "issueDate", "2026-08-01 10:00:00", None),
+    ("linkedin-1.json", "listed", "Reposted 2 months ago", "POSTING_TOO_OLD"),
+    ("linkedin-1.json", "status", "closed", "POSTING_CLOSED"),
+])
+def test_search_card_owns_dates_missing_from_detail(tmp_path, capsys, filename, field, value, expected):
+    build = fx.build_english_workspace if filename.startswith("linkedin") else fx.build_workspace
+    ws = build(tmp_path)
+    path = ws / "raw" / filename
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    # Both sources list a separate card first. Neither shared text nor a
+    # substring of another ID can transfer its date to the recommended role.
+    rows[0].update(issueDate="2020-01-01", listed="Posted 2 years ago")
+    rows[1][field] = value
+    rows.append({"title": rows[1]["title"], "jobId": "1731995970",
+                 "description": "See 173199597 and 3912345678", "status": "closed"})
+    path.write_text(json.dumps(rows), encoding="utf-8")
+    result, captured = run(ws, capsys)
+    if expected:
+        assert result == 1 and captured.out.count(expected) == 1, captured.out
     else:
         assert result == 0, captured.out

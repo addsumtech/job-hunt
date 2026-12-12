@@ -116,6 +116,39 @@ def test_read_only_consultations_do_not_redeliver_or_render_the_source_cv(tmp_pa
     assert (ws / "cv.md").is_file() and (ws / "cv.pdf").is_file()
 
 
+@pytest.mark.parametrize("change", ["unchanged", "deleted", "edited", "pdf_missing", "new_folder"])
+def test_interview_reuses_only_an_intact_apply_brief_in_this_consultation(tmp_path, capsys, change):
+    ws = build(tmp_path)
+    brief = ws / "interview-brief.md"
+    brief.write_text("# Interview notes\n\nBring a sample report.", encoding="utf-8")
+    deliver.journal.append(ws, {"action": "mode_entry", "mode": "apply"})
+    dest = tmp_path / "consultation"
+    assert run(ws, dest) == 0
+    original = next(dest.rglob("Interview brief.md"))
+    if change == "deleted":
+        original.unlink()
+    if change == "edited":
+        original.write_text("Private annotations", encoding="utf-8")
+    if change == "pdf_missing":
+        original.with_suffix(".pdf").unlink()
+    if change == "new_folder":
+        dest = tmp_path / "other"
+    capsys.readouterr()
+    deliver.journal.append(ws, {"action": "mode_entry", "mode": "interview"})
+    assert run(ws, dest) == 0
+    notice = capsys.readouterr().err
+    if change == "unchanged":
+        assert "NOTICE_BRIEF_UNCHANGED" in notice and str(original.with_suffix(".pdf")) in notice
+        assert list(dest.rglob("Interview brief.md")) == [original]
+        assert list(dest.rglob("Interview brief.pdf")) == [original.with_suffix(".pdf")]
+    else:
+        assert "NOTICE_BRIEF_UNCHANGED" not in notice
+        assert any(p != original and p.read_bytes() == brief.read_bytes()
+                   and p.with_suffix(".pdf").is_file() for p in dest.rglob("Interview brief.md"))
+        if change == "edited":
+            assert original.read_text(encoding="utf-8") == "Private annotations"
+
+
 def test_an_interview_redelivers_the_brief_with_its_walk_back_list(tmp_path):
     """The walk-backs are agreed in the interview round; the copy apply delivered
     does not have them, so the debrief folder must carry the current brief."""

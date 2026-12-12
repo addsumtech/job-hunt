@@ -58,6 +58,13 @@ Put the complete directory after the recommendations. Paginate it by the rendere
 height of whole entries, including their links, rather than imposing a fixed
 number of rows that leaves large blank areas.
 
+Keep the captured employer and full title together on the row with their
+own link. If using a local company name, keep the original in parentheses,
+for example 字节跳动（ByteDance）. A card with no individual URL stays a
+named lead without a clickable target until a matching source supplies one.
+Do not send the reader hunting for a description that appears in no title.
+Use the row's actual company and title when naming what to check next.
+
 ## The consultation-report pattern
 
 Open with one named first choice and the reason to spend time on it before
@@ -65,6 +72,9 @@ the runner-up. When a hard condition is unclear, give the reader the
 question to ask before applying. If nothing clears the client's constraints,
 say that before showing any leads. Never promote a summary, inaccessible
 listing or repost to fill a slot.
+If the answer is missing, point to the next viable role or explain which
+preparation to defer. Do not assign a full evening of work while the
+condition the client asked to verify first is still open.
 
 Keep the priority table, numbered key jobs, remaining tradeoffs, ordered
 preparation steps, interview practice and linked directory where applicable.

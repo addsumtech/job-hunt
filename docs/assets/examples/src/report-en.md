@@ -14,7 +14,7 @@ None of the six listings gives monthly base pay. Here's a note you can use.
 
 > Hello, I've written batch evaluation scripts and scoring rules. What problem should the new hire solve first? Could you share the gross monthly base range, excluding bonuses?
 
-Move on if the ceiling is CNY 30,000. If the range crosses it, ask about pay at your level. If you get an annual figure, ask how much is guaranteed each month.
+Move on if the ceiling is CNY 30,000. If the range crosses it, ask about your level. Ask for the monthly base if quoted annual pay. If they won't say, use your existing CV for now and hold off on a new demo.
 
 ## When to revisit the other four roles
 

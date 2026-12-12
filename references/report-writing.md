@@ -90,6 +90,29 @@ decision for each useful answer. For example, a client needs **more than**
 the range overlaps, check the level before tailoring. Never silently round a
 strict floor into an inclusive one or assume an unstated preference.
 
+Use the client's own limit before proposing work. Distinguish a hard stop
+from a preference about when to invest time. If the employer gives no usable
+answer, say what the client can do now, what should wait and what would
+justify resuming. Do not treat silence as rejection or permission to submit.
+
+- If the client wants the salary range before building a demo, ask about
+  fixed pay first. “如果对方只谈年包，先问每月固定发多少。没问到前，先留着现有简历，把做新作品的时间留给条件明确的岗位。”
+- A 21:00 departure limit concerns handover after closing. Ask when the
+  supervisor actually leaves. A maximum of five travel days per month calls
+  for a typical month and a rollout month, not an annual average.
+- When travel time matters, compare the actual worksite, shifts and on-site
+  days with the stated limit. A city label alone cannot establish a commute.
+  For a career change, identify one task the client owned and the part the
+  new role adds. Omit inapplicable examples.
+
+On a follow-up, read the last delivered advice for this person and role.
+Keep the minimum context needed to use the new file on its own. Carry a
+decisive unresolved condition forward in one line, say what changed and
+spend the rest on this stage's decision. Keep comparison in discovery,
+the employer question and decision branches in assessment, file choices
+and edits in application advice, and actual answers and the next drill in
+the debrief. Do not repeat the same demonstration or checklist across them.
+
 Separate three things in the explanation: what the posting or CV actually says,
 what you infer from it, and what you suggest doing. “Your CV does not describe a
 product launch” is not “You have never launched a product”. An undisclosed salary
@@ -406,6 +429,8 @@ questions in `references/discover/multi-posting-report.md`):
 1. After the first screen, can I do one useful thing without reading the
    rest? Which answer or fact would change that decision? If swapping in
    another candidate or job leaves the advice unchanged, make it specific.
+   If the answer never comes, is there a useful low-effort next step? Does
+   every “look at this role” instruction point to a real, identifiable row?
 2. Does each important judgment name the relevant job requirement and what the
    supplied background does or does not establish?
 3. Can I carry out each proposed next step? Replace “加强/完善/补齐” on their own
@@ -483,6 +508,8 @@ repeat:
   delivery copies only the report by default. Use `--include-applications` only
   when the user explicitly asks to receive the existing application documents too.
   Do not regenerate or deliver a source CV merely because it is in the workspace.
+  For an interview, follow the brief notice in `modes/interview.md`. Point to
+  the existing copy when unchanged and to the updated copy after a correction.
 
 ## How this skill writes to the user
 

@@ -88,11 +88,12 @@ adapters:
     caps: {rows_per_round: 25, pages_per_round: 2}
     other_read_commands: [jobs-preferences, people-search]
     notes: >-
-      For a first page without advanced filters, try the plain keyword,
-      country-qualified location and limit. The 1.8.7 adapter read three Beijing
-      cards on 2026-12-12 and job-detail matched the first title and ID after
-      redirection. This tested the adapter through the daily browser, separately
-      from the command-line date above. Other filters remain unverified.
+      On 2026-12-12, 1.8.7 with --location alone returned Beijing for both
+      Amsterdam queries. Including Amsterdam and the country in the keywords
+      returned 12 Amsterdam cards across two searches. Two job-detail reads
+      confirmed the city, ID and full descriptions. This used the adapter in
+      the daily browser, separately from the command-line date above. Verify
+      each location. Other filters remain unverified.
       RUN 2026-10-07 (OpenCLI 1.8.7 plus the versioned compatibility patches):
       a Shanghai, China search returned two current jobs, and job-detail
       returned the first job's complete description from matching inline job

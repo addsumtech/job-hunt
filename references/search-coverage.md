@@ -166,9 +166,12 @@ or company page returned by the search, e.g. a WeChat industry commentary) and
 `not_selected` (a relevant posting left out of the detailed selection). A
 `not_selected` lead must stay visible to the client: list its posting link in
 `report.md`, for example under other relevant roles not yet read in full.
-For a linkless LinkedIn card, show its full title and company. A shared results
-URL with `currentJobId` identifies the selected detail only. Use the card's own
-posting link when the adapter captured it. Never
+For a linkless LinkedIn card, show its full title and company with an explicit
+“individual link unavailable” label. A shared results URL with `currentJobId`
+identifies the selected detail only. Save an adapter's own posting URL with
+the card in the registered capture when available. Company/title tables are
+checked one row at a time, even when all URLs occur elsewhere in the report.
+Never
 use another code for a relevant posting merely to shorten the report. Keep a
 closed role or explicit demand for payment before applying or starting out of
 the client directory, including its link. Quote the notice or demand from that

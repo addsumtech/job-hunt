@@ -14,6 +14,7 @@ shortlist that the normal invocation verifies.
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as dt
 import json
 import pathlib
@@ -169,16 +170,64 @@ def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
     return bool(url and (url in source_text or url in haystack))
 
 
+_RELATED = re.compile(
+    r"^\s*(?:相关推荐|猜你喜欢|相似职位|相似岗位|推荐职位|其他岗位|类似职位|"
+    r"similar jobs|related jobs|more jobs|people also viewed)\s*[:：]?\s*$", re.I | re.M)
 _CLOSED = re.compile(
-    r"(?:^|[。.!！：:|\n])\s*(?:(?:本|该)?(?:职位|岗位|招聘)(?:已|已经)(?:停止招聘|结束|关闭|下线|过期|停招)"
-    r"|(?:this (?:job|position|vacancy) is )?no longer accepting applications\b"
-    r"|(?:this (?:job|position|vacancy) (?:has expired|is (?:now )?closed)|applications (?:are )?closed)\b)", re.I)
+    r"(?:^|[。.!！：:|\n])\s*(?:(?:本|该)?(?:职位|岗位|招聘|简历投递|报名)(?:已|已经)"
+    r"(?:停止招聘|停止投递|结束|关闭|下线|过期|停招|截止)"
+    r"|(?:we are |this (?:job|position|vacancy) is )?no longer accepting applications\b"
+    r"|(?:this (?:job|position|vacancy) (?:has expired|has been filled|is (?:now )?closed)"
+    r"|applications (?:(?:are|have) )?closed)\b)", re.I)
+_DATE = r"\s*[:：]?\s*(\d{4})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})(?!\d)"
+_DEADLINE = re.compile(
+    r"(?:^|[。!！；;|\n])\s*(?:(?:本次|本岗位|本职位)?(?:报名|简历投递|投递|申请|招聘)?"
+    r"截止(?:时间|日期|日)?(?:为|至)?|(?:岗位|职位)有效期至|application deadline|"
+    r"applications close(?: on)?|closing date)" + _DATE, re.I)
+_PUBLISHED = re.compile(r"(?:^|[\n·•|])\s*(?:发布于|发布时间|发布日期|(?:re)?posted(?: on)?)" + _DATE, re.I)
+_RELATIVE = re.compile(
+    r"(?:^|[\n·•|])\s*(?:(?:re)?posted\s*[:：]?|发布于|更新于|发布时间[：:])?\s*"
+    r"(\d{1,4})(\+)?\s*(days?|weeks?|months?|years?|天|周|个月|年)\s*(?:ago|前)"
+    r"(?:发布|更新)?\s*(?=$|[\n·•|。])", re.I)
 _PAY_FIRST = re.compile(
-    r"(?:^|[。.!！：:|\n])\s*(?:(?:应聘者|求职者|候选人)?(?:入职|面试|报名|上岗)前"
-    r"(?:需要|必须|须|需|请)?先?(?:支付|交纳|缴纳|交|转账)\s*(?:\d+(?:\.\d+)?\s*元)?"
-    r"(?:保证金|押金|报名费|培训费|手续费)"
-    r"|(?:applicants|candidates|you) (?:must|are required to) pay (?:an? )?"
-    r"(?:training fee|application fee|upfront fee|security deposit)\b)", re.I)
+    r"(?:^|[。.!！：:；;|\n])\s*(?:(?:应聘者|求职者|候选人)?"
+    r"(?:(?:入职|面试|报名|上岗)前|(?:通过)?面试后|面试通过后|报名时?|录用后|(?=(?:需|须|请|必须)?先))"
+    r"[,，\s]*(?:需要|必须|须|需|请)?先?(?:支付|付|交纳|缴纳|交|转账|垫付)\s*"
+    r"(?:[￥¥]?\s*[\d,.]+\s*元?\s*)?(?:保证金|(?:服装)?押金|报名费|培训费|手续费|资料费|工装费)"
+    r"|(?:applicants|candidates|you) (?:must|are required to) pay (?:an? )?(?:[$€£][\d,.]+\s+)?"
+    r"(?:training fee|application fee|upfront fee|security deposit|refundable deposit)\b"
+    r"|(?:a )?(?:refundable |security )?deposit (?:of [$€£][\d,.]+ )?is required before "
+    r"(?:onboarding|starting|the interview)\b)", re.I)
+
+
+def _dates(pattern, text):
+    for match in pattern.finditer(text):
+        try:
+            yield dt.date(*map(int, match.groups()))
+        except ValueError:
+            continue
+
+
+def _older_than(text, as_of, limit):
+    """Relative dates refer to the capture day. Keep the inclusive age boundary."""
+    if any((as_of - date).days > limit for date in _dates(_PUBLISHED, text)):
+        return True
+    for match in _RELATIVE.finditer(text):
+        count, plus, unit = match.groups()
+        n = int(count)
+        unit = unit.casefold()
+        if unit.startswith(("month", "year", "个月", "年")):
+            months = n * (12 if unit.startswith(("year", "年")) else 1)
+            year, month = divmod(as_of.year * 12 + as_of.month - 1 - months, 12)
+            if year < 1:
+                continue
+            day = min(as_of.day, calendar.monthrange(year, month + 1)[1])
+            age = (as_of - dt.date(year, month + 1, day)).days
+        else:
+            age = n * (7 if unit.startswith(("week", "周")) else 1)
+        if age > limit or (age == limit and plus):
+            return True
+    return False
 
 
 def _posting_findings(row, sources, brief, recommend):
@@ -208,7 +257,8 @@ def _posting_findings(row, sources, brief, recommend):
             # A shared capture can contain other openings and related-job panels.
             if len(entries) > 1 and not _record_mentions_row({}, row, json.dumps(item, ensure_ascii=False)):
                 continue
-            text.extend(str(item.get(k) or "") for k in ("title", "description", "status", "text", "body"))
+            text.extend(str(item.get(k) or "") for k in (
+                "title", "description", "status", "text", "body", "raw_text", "listed", "posted", "posted_at"))
             deadline = day(item.get("validThrough") or item.get("applicationDeadline") or item.get("closingDate"))
             posted = day(item.get("datePosted") or item.get("issueDate") or item.get("posted_at"))
             if str(item.get("status")).casefold() in ("closed", "expired", "已停招", "已下线"):
@@ -217,16 +267,20 @@ def _posting_findings(row, sources, brief, recommend):
                 closed = True
             if as_of and posted and type(max_age) is int and max_age > 0 and (as_of - posted).days > max_age:
                 stale = True
-    body = "\n".join(text)
+    # Browser captures can include a separate recommendations panel. Scope
+    # each field independently so a panel never hides the next source.
+    body = "\n".join(_RELATED.split(part, maxsplit=1)[0] for part in text)
     label = row.get("id")
     findings = []
-    if closed or _CLOSED.search(body):
+    if closed or _CLOSED.search(body) or (as_of and any(d < as_of for d in _dates(_DEADLINE, body))):
         findings.append(f"POSTING_CLOSED: {label!r} has a closure notice or a past deadline. "
                         "Exclude it and keep the source in the research record.")
-    if _PAY_FIRST.search(body):
+    if any(_PAY_FIRST.search(clause) and not re.search(r"防骗提醒|谨防诈骗|属于诈骗|均为诈骗|都是骗局|切勿转账", clause)
+           for clause in re.split(r"[。！\n]", body)):
         findings.append(f"UPFRONT_PAYMENT: {label!r} asks applicants to pay. "
                         "Withhold the lead and check the employer's original wording.")
-    if recommend and stale:
+    if recommend and (stale or (as_of and type(max_age) is int and max_age > 0
+                                and _older_than(body, as_of, max_age))):
         findings.append(f"POSTING_TOO_OLD: {label!r} exceeds max_age_days. Keep it under review.")
     return findings
 
@@ -252,6 +306,34 @@ class EvidenceContext:
             except OSError as exc:
                 return None, str(exc)
         return self.sources[relative], None
+
+    def search_cards(self, calls):
+        """Index actual cards by site and posting, never an entire results page."""
+        # Reuse the coverage gate's handling of adapters, redirects and linkless
+        # browser cards. The coverage gate itself uses our evidence helpers.
+        from check_search_coverage import _job_rows, _lead_ids
+
+        cards = {}
+        for call in calls:
+            if call.get("command") != "search" or call.get("classification") != "ok":
+                continue
+            site = call.get("site")
+            for key in ("rows_file", "stdout_file"):
+                name = workspace_relative(self.workspace, call.get(key))
+                if not isinstance(name, str) or not name.startswith("raw/"):
+                    continue
+                text, error = self.capture(name)
+                if error:
+                    continue
+                try:
+                    data = json.loads(text)
+                except ValueError:
+                    continue
+                for _, _, card in _job_rows(data, site):
+                    record = json.dumps(card, ensure_ascii=False)
+                    for identity in _lead_ids(card):
+                        cards.setdefault((site, identity), set()).add(record)
+        return cards
 
 
 def _check_cv_evidence(evidence: object, context: EvidenceContext, label: str,
@@ -506,6 +588,7 @@ def check(workspace: pathlib.Path, match_document: dict, profile: dict, shortlis
 
     calls = read_retrieval_calls(workspace)
     context = EvidenceContext(workspace, profile, _detail_files(calls, workspace))
+    cards = context.search_cards(calls)
     for identifier, match in matches.items():
         row = rows_by_id.get(identifier)
         if row is None:
@@ -555,7 +638,9 @@ def check(workspace: pathlib.Path, match_document: dict, profile: dict, shortlis
                 findings.extend(_check_requirement(requirement, context, row, seen, index))
             findings.extend(_check_alignment(match.get("alignment"), context, row))
 
-        sources = (context.sources[name] for name in context.row_details.get(identifier, ()))
+        sources = [context.sources[name] for name in context.row_details.get(identifier, ())]
+        # 51job carries issueDate on the search card but omits it in detail.
+        sources.extend(cards.get((row.get("source_site"), str(row.get("source_id"))), ()))
         findings.extend(_posting_findings(row, sources, brief, recommendation == "recommend"))
         if recommendation == "recommend":
             if row.get("verification") != "fresh_verified":

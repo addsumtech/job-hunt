@@ -280,6 +280,74 @@ def test_linkless_cards_with_the_same_title_stay_with_their_own_employers(tmp_pa
     assert "retained catalog lead does not match" in gate.inspect(ws)[0]
 
 
+@pytest.mark.parametrize("status", ["retained", "not_selected"])
+@pytest.mark.parametrize("second", ["Product Specialist", "Product Manager"])
+def test_directory_checks_each_link_against_its_own_company_and_job(tmp_path, status, second):
+    ws, data = build(tmp_path)
+    rows = [{"company": company, "title": title, "url": f"https://example.com/jobs/{job}",
+             "source_site": "employer", "source_id": job, "id": job}
+            for company, title, job in [("Acme", "Product Manager", "job-1001"),
+                                        ("Contoso", second, "job-1002")]]
+    ref = capture(ws, rows)
+    close(ws, data, ref)
+    if status == "retained":
+        (ws / "shortlist.yaml").write_text(yaml.safe_dump({"rows": rows}))
+    else:
+        data["leads"] = [{"site": "employer", "source_id": row["source_id"], "status": "excluded",
+                          "reason_code": status, "reason": "Only the first posting was requested.",
+                          "evidence": {**ref, "quote": row["company"]}} for row in rows]
+        save(ws, data)
+    report = ws / "report.md"
+    good = ("| 公司 | 职位 | 地点 | 原文 |\n|---|---|---|---|\n"
+            "| Acme | Product Manager | 北京 | [查看](https://example.com/jobs/job-1001) |\n"
+            f"| Contoso | {second} | 北京 | [查看](https://example.com/jobs/job-1002) |\n")
+    report.write_text(good, encoding="utf-8")
+    assert gate.inspect(ws) == []
+    for bad in (good.replace("1002", "1001"),
+                good.replace("[查看](https://example.com/jobs/job-1002)", "待确认"),
+                good.replace("1001", "TEMP").replace("1002", "1001").replace("TEMP", "1002"),
+                good.replace("Acme", "Other Ltd"), good.replace("Product Manager", "Engineer", 1)):
+        # Both destination URLs can still occur somewhere in the document.
+        report.write_text(bad + "\n[Other](https://example.com/jobs/job-1002)\n", encoding="utf-8")
+        assert "posting link" in " ".join(gate.inspect(ws))
+
+
+def test_linkless_card_cannot_borrow_a_different_employers_link(tmp_path):
+    ws, data = build(tmp_path)
+    url = "https://www.linkedin.com/jobs/search-results/?currentJobId=1234567"
+    text = "Product Manager\nContoso\nLondon"
+    ref = capture(ws, [{"title": "Product Manager", "source_id": text, "raw_text": text, "url": url}])
+    close(ws, data, ref)
+    data["leads"] = [{"site": "employer", "source_id": text, "status": "excluded",
+                      "reason_code": "not_selected", "reason": "Outside initial scope.", "evidence": ref}]
+    save(ws, data)
+    report = ws / "report.md"
+    table = ("| Company | Role | Link |\n|---|---|---|\n"
+             "| Contoso | Product Manager | No individual link |\n")
+    report.write_text(table)
+    assert gate.inspect(ws) == []
+    report.write_text(table.replace("No individual link", f"[View]({url})"))
+    assert "posting link" in gate.inspect(ws)[0]
+
+
+def test_shared_linkedin_path_is_not_a_posting_id(tmp_path):
+    ws, data = build(tmp_path)
+    url = "https://www.linkedin.com/jobs/search-results/?currentJobId="
+    jobs = [{"company": "Acme", "title": "PM", "url": url + job} for job in ("123456", "123457")]
+    ref = capture(ws, jobs)
+    close(ws, data, ref)
+    data["leads"] = [{"site": "employer", "source_id": job, "status": "excluded",
+                      "reason_code": "not_selected", "reason": "Outside requested first page.",
+                      "evidence": {**ref, "quote": "Acme"}} for job in ("123456", "123457")]
+    save(ws, data)
+    report = ws / "report.md"
+    report.write_text(f"Other roles [View]({url}123456)")
+    assert "not_selected" in gate.inspect(ws)[0]
+    report.write_text("| Company | Job title | Link |\n|---|---|---|\n"
+                      f"| Acme | PM | [London]({url}123456) [Leeds](https://www.linkedin.com/jobs/view/123457/) |\n")
+    assert gate.inspect(ws) == []
+
+
 def test_multiline_source_identity_can_be_excluded_with_its_own_capture(tmp_path):
     ws, data = build(tmp_path)
     source_id = "机构业务经理助理（1人） \n 国新证券"

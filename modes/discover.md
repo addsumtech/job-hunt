@@ -505,6 +505,14 @@ every returned `location` against the requested country and city
 (`WARN_ROW_OUTSIDE_BRIEF_MARKET` only catches rows, not an empty result), and never
 turn a wrong-country or unreadable result into "no jobs in this market".
 
+For LinkedIn, include the target city and country in the registered keywords
+as well as `--location` when searching outside the browser's usual market.
+For example, use `Customer Success Associate in Amsterdam, Netherlands`.
+The results page can drop the location filter after a redirect. Compare each
+card and detail with the brief even when the command succeeds. If every card
+is elsewhere, report a location mismatch, preserve the evidence and use an
+available planned query or another bounded round. Never retry a stopped site.
+
 ## Step 3 — generate queries in BOTH languages
 
 Generate the keyword set in English **and** in the market's local language, and run
@@ -658,6 +666,13 @@ nowhere else; `check_shortlist.py` requires all seventeen fields.
   original wording in private, and exclude the posting. A site's anti-fraud
   reminder is not a fee demand. Describe observed facts without accusing an
   employer. Keep older or unverified openings under review until reconfirmed.
+  Compare the matching card's date, the selected job header and dated notices
+  against the capture date and the client's limit. A 51job detail can omit
+  the card's `issueDate`. Check for conflicts in the city, degree, experience
+  or shift requirements too. Show the conflicting terms, ask the employer
+  which applies and withhold a default recommendation. A related job's
+  closure, a past event date or a warning against fees does not close this
+  opening. Keep unclear dates under review instead of guessing a year.
 
 **`check_shortlist.py` anchors each row to its capture.** `raw_text` is the card text
 **copied** — not summarised or translated — and most of it must be found in

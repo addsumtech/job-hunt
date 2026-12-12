@@ -14,7 +14,7 @@ Ninguna oferta indica el sueldo fijo mensual. Puedes escribir algo así.
 
 > Hola, he automatizado evaluaciones y definido criterios de puntuación. ¿Qué problema queréis resolver primero? ¿Podríais indicarme el rango salarial bruto mensual sin primas ni retribución variable?
 
-Si el máximo son 30.000 CNY, descarta el puesto. Si el rango supera esa cifra, pregunta por el sueldo para tu nivel. Si te dan el total anual, pide la parte fija mensual.
+Si el tope es 30.000 CNY, descarta el puesto. Si puede superarlo, pregunta por tu nivel. Si solo te dan el total anual, pide el fijo mensual. Mientras esperas, usa tu CV actual y deja la demo para después.
 
 ## Cuándo retomar las otras cuatro opciones
 

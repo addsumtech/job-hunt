@@ -15,6 +15,7 @@ import pathlib
 import re
 import shlex
 import sys
+import unicodedata
 from urllib.parse import parse_qs, urlsplit
 
 import journal
@@ -39,7 +40,7 @@ EXTRA_ID_KEYS = ("security_id", "securityId", "encryptJobId")
 _URL = re.compile(r"https?://[^\s)\]>\"'<]+")
 # Path words that name no posting; the full URL is then the identity.
 GENERIC_SEGMENTS = {"link", "apply", "job", "jobs", "detail", "details", "view", "viewjob",
-                    "index", "default", "home", "redirect", "position", "positions", "search",
+                    "index", "default", "home", "redirect", "position", "positions", "search", "search-results",
                     "vacancy", "vacancies", "vacature", "vacatures", "stelle", "stellen", "offre", "page"}
 URL_ID_PARAMS = ("currentJobId", "jk", "jobId", "job_id")
 _PAGE_SUFFIX = re.compile(r"\.(?:s?html?|php|aspx?|jsp)$", re.I)
@@ -251,6 +252,77 @@ def _card_employer(row):
     return ""
 
 
+def _directory_key(value):
+    """Match source tracking variants without treating a shared search URL as a job."""
+    key = posting_url_key(value)
+    if not key:
+        return None
+    host, path, query, fragment = key
+    if host.removeprefix("www.") == "linkedin.com":
+        if path.rstrip("/") in ("/jobs/search", "/jobs/search-results"):
+            job = dict(query).get("currentJobId")
+            if job and job.isdecimal():
+                return ("linkedin", job)
+        match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?(\d+)/?", path)
+        if match:
+            return ("linkedin", match[1])
+    if host == "jobs.51job.com" and path.endswith(".html"):
+        return host, path
+    return key
+
+
+def _check_directory(report, postings):
+    """Check each company/title/link association. A global URL set misses swapped links."""
+    if "|" not in report:
+        return
+    from deliver import _MD_LINK, _is_table_rule, _report_lines, _table_cells, clickable_urls
+
+    def plain(value):
+        text = _MD_LINK.sub(r"\1", str(value or "")).replace("**", "").strip()
+        return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+
+    targets = {}
+    linked = set()
+    for company, title, url in postings:
+        if title and (key := _directory_key(url)):
+            identity = (plain(company), plain(title))
+            targets.setdefault(key, set()).add(identity)
+            linked.add(identity)
+
+    employer = {"公司", "企业", "单位", "雇主", "公司名称", "company", "employer", "empresa",
+                "会社", "企業", "회사", "기업", "werkgever"}
+    position = {"岗位", "职位", "岗位名称", "职位名称", "role", "position", "job", "job title", "title",
+                "puesto", "職種", "求人", "직무", "포지션", "functie"}
+    header = columns = None
+    for line, literal in _report_lines(report):
+        if literal or "|" not in line:
+            header = columns = None
+            continue
+        cells = _table_cells(line)
+        if header is not None and _is_table_rule(cells):
+            columns = header
+            header = None
+            continue
+        if columns is None:
+            names = [plain(cell) for cell in cells]
+            header = next(((i, j) for i, name in enumerate(names) if name in employer
+                           for j, field in enumerate(names) if field in position), None)
+            continue
+        if len(cells) <= max(columns):
+            raise ValueError("incomplete company and title in posting link table")
+        company, title = (plain(cells[index]) for index in columns)
+        urls = clickable_urls(line)
+        if not urls and (company, title) in linked and any(
+                field in {"原文", "链接", "职位链接", "link", "url", "enlace", "링크", "リンク"} for field in names):
+            raise ValueError(f"missing posting link on the row for {company} / {title}")
+        for url in urls:
+            identities = targets.get(_directory_key(url), ())
+            if not any(title == role and (not org or company == org or company.endswith(f"({org})"))
+                       for org, role in identities):
+                raise ValueError(f"posting link does not match the captured company and title: "
+                                 f"{company} / {title} — {url}")
+
+
 def inspect(workspace):
     """Pure check: never append receipts or accept a stale pass during delivery."""
     try:
@@ -434,6 +506,8 @@ def _inspect(workspace):
     for url in _URL.findall(report):
         report_ids.update([url, *_url_ids(url)])
         report_links.add(posting_url_key(url))
+    directory = [(row.get("company"), row.get("title"), row.get("url"))
+                 for rows in retained.values() for row in rows]
     seen = set()
     for item in dispositions:
         named = str(item.get("source_id")).strip()
@@ -480,6 +554,9 @@ def _inspect(workspace):
                                          for rows in retained.values() for r in rows)
                             if not shared:
                                 raise ValueError(f"excluded posting {key[0]}/{key[1]} is linked in report.md")
+                if item["reason_code"] == "not_selected":
+                    directory.extend((row.get("company"), title, row.get("url"))
+                                     for _, title, row in observed[key])
                 # Visible means its posting link (any spelling of its id, so a
                 # tracking query does not matter) or the card's title and employer together.
                 if item["reason_code"] == "not_selected" and not any(
@@ -495,6 +572,7 @@ def _inspect(workspace):
     pending = set(observed) - handled
     if pending:
         raise ValueError("unprocessed discovered leads: " + ", ".join(f"{s}/{i}" for s, i in sorted(pending)))
+    _check_directory(report, directory)
     return []
 
 
