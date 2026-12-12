@@ -359,12 +359,30 @@ function sogouPage(...pages) {
             const document = {
                 contentType: sample.type, readyState: 'complete', body: { innerText: sample.text },
                 querySelector: () => null,
-                querySelectorAll: selector => selector === '.news-list li' ? sample.cards || [] : sample.headings || [],
+                querySelectorAll: selector => selector === '.news-list li' ? sample.cards || []
+                    : selector === 'article a.text-yb-h2[href]' ? sample.articles || [] : sample.headings || [],
             };
             return vm.runInNewContext(expression, { URL, document, window: { location, performance } });
         },
     };
 }
+
+test('Sogou article cards in a background tab supply links only, never bodies or challenge results', async () => {
+    const article = Object.assign(new URL('https://mp.weixin.qq.com/s?mid=123&idx=2'), {
+        textContent: ' 北京社招 数据产品经理 ', getClientRects: () => [],
+        parentElement: { innerText: 'Not a verified description' },
+    });
+    const sample = { text: '以下内容来自 微信公众号 已经到底啦',
+        articles: [article, article, Object.assign(new URL('https://example.com/s/abc'), {textContent: '外站'})] };
+    const rows = await weixin.func(sogouPage(blankSearch, sample), { query: '北京 招聘' });
+    assert.deepEqual(JSON.parse(JSON.stringify(rows)), [{rank: 1, page: 1, title: '北京社招 数据产品经理',
+        url: article.href, summary: '', publish_time: ''}]);
+    await assert.rejects(weixin.func(sogouPage(blankSearch, { ...sample, text: '需要您协助验证' }),
+        { query: '北京 招聘' }), /blocked/);
+    await assert.rejects(weixin.func(sogouPage(blankSearch, { ...sample,
+        url: 'https://www.sogou.com/iweixin?tab=weixin_vertical&query=old' }),
+        { query: '北京 招聘' }), /did not expose/);
+});
 
 test('verified Sogou redirect reads only original WeChat titles in the article vertical', async () => {
     const article = Object.assign(new URL('https://mp.weixin.qq.com/s?item=1'), {

@@ -44,7 +44,7 @@ function buildFormUrl(query) {
     return url.toString();
 }
 
-function buildExtractSearchResultsEvaluate() {
+function buildExtractSearchResultsEvaluate(query = '') {
     return String.raw`(() => {
         const clean = (value) => {
             return (value || '')
@@ -106,17 +106,24 @@ function buildExtractSearchResultsEvaluate() {
         }
         // After the user verifies, Sogou can redirect the article vertical to
         // Yuanbao. Publisher, title and excerpt all link to the same article.
-        if (hostname === 'so.qq.com' && pathname === '/isearch'
-            && ['weixin_vertical', 'weixin_article'].includes(new URL(window.location.href).searchParams.get('tab'))) {
+        const params = new URL(window.location.href).searchParams;
+        const yuanbao = hostname === 'so.qq.com' && pathname === '/isearch'
+            && ['weixin_vertical', 'weixin_article'].includes(params.get('tab'));
+        // Sogou also serves public article anchors before the cards are painted.
+        // Preserve only the link and title for a separate original-article read.
+        const sogou = hostname === 'www.sogou.com' && pathname === '/iweixin'
+            && params.get('tab') === 'weixin_vertical' && params.get('query') === ${JSON.stringify(query)};
+        if (!blocked && !extracted.length && (yuanbao || sogou)) {
             const seen = new Set();
-            for (const link of document.querySelectorAll('a.text-yb-h2[href]')) {
-                if (!link.getClientRects().length || link.hostname !== 'mp.weixin.qq.com' || !/^https?:$/.test(link.protocol)
+            const selector = sogou ? 'article a.text-yb-h2[href]' : 'a.text-yb-h2[href]';
+            for (const link of document.querySelectorAll(selector)) {
+                if ((!sogou && !link.getClientRects().length) || link.hostname !== 'mp.weixin.qq.com' || !/^https?:$/.test(link.protocol)
                     || !(link.pathname.startsWith('/s/') || (link.pathname === '/s' && link.search))
                     || seen.has(link.href)) continue;
-                const title = clean(link.innerText);
+                const title = clean(sogou ? link.textContent : link.innerText);
                 if (!title) continue;
                 seen.add(link.href);
-                const text = clean(link.parentElement?.innerText);
+                const text = sogou ? '' : clean(link.parentElement?.innerText);
                 const start = text.indexOf(title);
                 extracted.push({ title, url: link.href,
                     summary: start < 0 ? '' : text.slice(start + title.length).trim(),
@@ -166,7 +173,7 @@ cli({
             try {
                 await page.goto(url);
                 await page.wait(2);
-                return await page.evaluate(buildExtractSearchResultsEvaluate());
+                return await page.evaluate(buildExtractSearchResultsEvaluate(query));
             }
             catch (error) {
                 const detail = error instanceof Error ? error.message : String(error);

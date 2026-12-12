@@ -99,8 +99,10 @@ On a challenge, leave the exact tab in the background and follow
 [user recovery](user-recovery.md). Name the tab and ask the user to complete
 verification. After confirmation, check the resulting page before repeating
 any search. Sogou may redirect to Yuanbao (元宝搜索) at `so.qq.com/isearch`.
-Match the query and the 公众号 results. Keep visible title links to
-`mp.weixin.qq.com` and ignore duplicate publisher and summary links.
+Match the query and the 公众号 results. On Sogou's `/iweixin`, a background
+tab may expose article title links before rendering the cards. Use these
+as leads only. Open the original to confirm its title, publisher, date and
+body. Ignore duplicate publisher and summary links.
 A Sogou redirect or a snippet alone is an unread lead. Verify each original
 with `weixin download` as above. A new challenge requires another handoff.
 

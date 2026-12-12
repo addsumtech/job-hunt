@@ -32,9 +32,10 @@
     {
       "path": "clis/weixin/search.js",
       "original": "2b75a2a7b78af38c86c229a57ec86b420b9eb209a5bab564f0ef65587eca7ea9",
-      "patched": "fd407a0898c8a4e5aa79eb281099a748aa9679ce0783730276ed9f6d448ae175",
+      "patched": "80151b1ab16a950054631139bc50fa4e588c1732e55ed9999d45a54c9e789487",
       "previous_patched": [
-        "4dd2c3aec8cd8b3611141c330e4ce0325758a0f4f8e71b2869d5e5ef9305ae55"
+        "4dd2c3aec8cd8b3611141c330e4ce0325758a0f4f8e71b2869d5e5ef9305ae55",
+        "fd407a0898c8a4e5aa79eb281099a748aa9679ce0783730276ed9f6d448ae175"
       ]
     }
   ]
