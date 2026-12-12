@@ -52,10 +52,16 @@ test('successive clients share one connection and cannot access each others tabs
     assert.ok(commands.some(x=>x.method==='Target.detachFromTarget'&&x.params.sessionId===sc));
     assert.ok((await call(c,5,'Runtime.evaluate',{expression:'1'},sc)).error);
     assert.ok((await call(c,6,'Target.closeTarget',{targetId:tc})).error);
+    const td=(await call(c,7,'Target.createTarget',{url:'about:blank',background:true})).result.targetId;
+    const sd=(await call(c,8,'Target.attachToTarget',{targetId:td,flatten:true})).result.sessionId;
+    assert.ok(!(await call(c,9,'JobHunt.handoffTarget',{targetId:td,background:true})).error);
+    assert.ok(commands.some(x=>x.method==='Target.detachFromTarget'&&x.params.sessionId===sd));
+    assert.ok((await call(c,10,'Runtime.evaluate',{expression:'1'},sd)).error);
     c.close();await tick();
     assert.equal(connections,1);
     assert.equal(session.status().owned_tabs,0);
     await session.close();
+    assert.ok(!commands.some(x=>['Target.activateTarget','Target.closeTarget'].includes(x.method)&&x.params.targetId===td));
     assert.ok(!commands.some(x=>x.method==='Target.closeTarget'&&x.params.targetId===tc));
     assert.ok(!commands.some(x=>x.method==='Target.closeTarget'&&x.params.targetId==='existing-user-tab'));
     upstream.close();await tick();

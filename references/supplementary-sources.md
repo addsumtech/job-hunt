@@ -42,8 +42,12 @@ context are relevant;
 consider it explicitly during source selection rather than silently omitting it.
 A generic web search is not a substitute for an actual WeChat search. If Sogou or
 an article cannot be accessed, record that result and the scope actually read.
-Sogou search rows carry a `weixin.sogou.com/link?url=...` redirect, not the
-article's own `mp.weixin.qq.com/s/...` address. Opening the redirect in the
+The bundled OpenCLI adapter tries Sogou's homepage article form once when
+the first legacy search page returns HTTP 200 with a zero-byte plain-text body.
+Stop on verification and leave the tab open in the background. A blank or
+unrecognized page does not establish zero results. Refresh older private
+installs with `python scripts/setup_dependencies.py --discovery --browser chrome`.
+Sogou search rows may carry a `weixin.sogou.com/link?url=...` redirect. Opening it in the
 browser can land on WeChat's verification page
 (`mp.weixin.qq.com/mp/wappoc_appmsgcaptcha`); the reader then marks the capture
 `blocked`, hands the page to the user and stops the source. Use the article

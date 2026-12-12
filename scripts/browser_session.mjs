@@ -170,7 +170,8 @@ export async function createSession({endpoint, WebSocket, WebSocketServer,
           forward(null, {method:'Target.detachFromTarget',params:{sessionId:id}}, true);
         }
         lastUse = Date.now();
-        forward(client, {id:command.id,method:'Target.activateTarget',params:{targetId}});
+        if (command.params.background === true) send(client, {id:command.id,result:{}});
+        else forward(client, {id:command.id,method:'Target.activateTarget',params:{targetId}});
         publish();return;
       }
       lastUse = Date.now();forward(client, command);

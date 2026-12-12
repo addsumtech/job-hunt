@@ -35,7 +35,7 @@ test('OpenCLI hands a verification page to the user and only cleans completed ta
   const root=await mkdtemp(join(tmpdir(),'opencli-handoff-'));
   try {
     const {CDPBridge}=await loadBridge(root);
-    for(const [wall,direct] of [[false,false],[true,false],[true,true]]) {
+    for(const [wall,direct] of [[false,false],[true,false],[true,true],['sogou-verification',false],['sogou-verification',true]]) {
       const bridge=new CDPBridge(), calls=[];
       let closed=0;
       bridge._targetId='created-by-this-client';
@@ -52,9 +52,12 @@ test('OpenCLI hands a verification page to the user and only cleans completed ta
       const cleanups=calls.filter(c=>c.method==='Target.closeTarget');
       assert.equal(cleanups.length,wall?0:1);
       if(wall) {
-        assert.equal(calls.find(c=>c.method==='JobHunt.handoffTarget').params.targetId,'created-by-this-client');
+        const handoff=calls.find(c=>c.method==='JobHunt.handoffTarget');
+        assert.equal(handoff.params.targetId,'created-by-this-client');
+        assert.equal(handoff.params.background,wall==='sogou-verification');
+        if(handoff.params.background) assert.ok(!calls.some(c=>c.method==='Target.activateTarget'));
         if(direct) {
-          assert.equal(calls.find(c=>c.method==='Target.activateTarget').params.targetId,'created-by-this-client');
+          if(!handoff.params.background) assert.equal(calls.find(c=>c.method==='Target.activateTarget').params.targetId,'created-by-this-client');
           assert.equal(calls.find(c=>c.method==='Target.detachFromTarget').params.sessionId,'owned-session');
         }
       } else assert.equal(cleanups[0].params.targetId,'created-by-this-client');
@@ -93,6 +96,8 @@ test('handoff detection uses visible wall text, not login links or hidden source
         document:{body:{},createTreeWalker:()=>{let read=false;return {nextNode:()=>read?null:(read=true,node)};},
           createRange:()=>({selectNodeContents:()=>{},getClientRects:()=>rendered?[{}]:[]})}};
     }
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('',{hostname:'www.sogou.com',pathname:'/captcha/'})),'sogou-verification');
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('此验证码用于确认这些请求是您的正常行为',{hostname:'weixin.sogou.com',pathname:'/weixin'})),'sogou-verification');
     for(const text of ['请完成验证码','请按住滑块，拖动到最右边','Please\nsign\nin to continue','验证成功。正在等待网站响应']) {
       assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page(text)),true,text);
       assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page(text,{hidden:true})),false);

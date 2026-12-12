@@ -81,6 +81,7 @@ test('a verification page with no readable text is handed to the user, not close
   assert.equal(result.blocked,true);
   assert.equal(result.handoff.kept_open,true);
   assert.equal(result.empty_capture,undefined);
+  assert.equal(commands.find(c=>c.method==='JobHunt.handoffTarget').params.background,true);
   assert.deepEqual(commands.filter(c=>c.method==='Target.closeTarget'),[]);
   assert.deepEqual(commands.filter(c=>c.method==='JobHunt.handoffTarget').map(c=>c.params.targetId),[target]);
 });

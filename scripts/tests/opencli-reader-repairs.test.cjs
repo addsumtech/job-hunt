@@ -282,3 +282,84 @@ test('a page carrying no job id at all is refused, not described', () => {
     assert.ok(!String(row?.description || '').includes('OTHER PAGE'));
     assert.throws(() => linkedin().tests.normalizeDetail(row), /no job id|another job/);
 });
+
+const weixinSource = fs.readFileSync(path.join(__dirname, '../../assets/opencli-cdp/search.js'), 'utf8');
+class WeixinEmpty extends Error {}
+const weixin = loadAdapter(weixinSource, { EmptyResultError: WeixinEmpty }).config;
+const blankSearch = { type: 'text/plain', status: 200, size: 0, text: '' };
+
+function sogouPage(...pages) {
+    const visits = [];
+    return {
+        visits,
+        async goto(url) { visits.push(url); },
+        async wait() {},
+        async evaluate(expression) {
+            const sample = pages[visits.length - 1];
+            assert.ok(sample, 'unexpected navigation');
+            const location = new URL(sample.url || visits.at(-1));
+            const performance = { getEntriesByType: () => [{
+                responseStatus: sample.status, decodedBodySize: sample.size,
+            }] };
+            const document = {
+                contentType: sample.type, readyState: 'complete', body: { innerText: sample.text },
+                querySelector: () => null,
+                querySelectorAll: selector => selector === '.news-list li' ? sample.cards || [] : sample.headings || [],
+            };
+            return vm.runInNewContext(expression, { URL, document, window: { location, performance } });
+        },
+    };
+}
+
+test('weixin keeps legacy articles, page ranking and limit without another navigation', async () => {
+    const card = { querySelector: selector => ({
+        'h3 a[href]': { textContent: '上海 招聘', getAttribute: () => '/link?url=abc' },
+        'p.txt-info': { textContent: '前端工程师' }, '.s-p .s2': { textContent: '2小时前' },
+    })[selector] };
+    const page = sogouPage({ cards: [card, card], text: '上海 招聘' });
+    const rows = await weixin.func(page, { query: 'React', page: 2, limit: 1 });
+    assert.deepEqual(page.visits, ['https://weixin.sogou.com/weixin?query=React&type=2&page=2&ie=utf8']);
+    assert.deepEqual(JSON.parse(JSON.stringify(rows)), [{ rank: 11, page: 2, title: '上海 招聘',
+        url: 'https://weixin.sogou.com/link?url=abc', summary: '前端工程师', publish_time: '2小时前' }]);
+});
+
+test('weixin replays a zero-byte 200 via the homepage GET form once and keeps only distinct article leads', async () => {
+    const heading = href => ({ textContent: '招聘', closest: selector => selector === 'a[href]' ? new URL(href) : null });
+    const links = ['https://mp.weixin.qq.com/s/abc', 'https://weixin.sogou.com/link?url=xyz'];
+    const page = sogouPage(blankSearch, { headings: [...links, links[0], 'https://example.com/s/abc',
+        'https://mp.weixin.qq.com/mp/wappoc_appmsgcaptcha'].map(heading), text: '招聘' });
+    const rows = await weixin.func(page, { query: '上海 C++ & React' });
+    assert.equal(page.visits.length, 2);
+    assert.equal(page.visits[1], 'https://www.sogou.com/iweixin?tab=weixin_vertical&query=%E4%B8%8A%E6%B5%B7+C%2B%2B+%26+React&s_from=result_up');
+    assert.deepEqual(Array.from(rows, row => row.url), links);
+});
+
+test('weixin stops at verification, denials and explicit no-results, without mistaking errors for zero matches', async () => {
+    for (const status of [401, 403, 429, 500, undefined]) {
+        const page = sogouPage({ ...blankSearch, status });
+        await assert.rejects(weixin.func(page, { query: '招聘' }),
+            [401, 403, 429].includes(status) ? /captcha/ : /did not expose/);
+        assert.equal(page.visits.length, 1);
+    }
+    for (const [sample, error] of [
+        [{ text: '没有找到相关的微信文章' }, WeixinEmpty],
+        [{ text: '请先登录' }, /captcha/],
+        [{ ...blankSearch, type: 'text/html' }, /did not expose/],
+        [{ ...blankSearch, size: 5 }, /did not expose/],
+        [{ ...blankSearch, url: 'https://www.sogou.com/captcha/' }, /captcha/],
+        [{ cards: [{ querySelector: () => null }] }, /without required title/],
+    ]) {
+        const page = sogouPage(sample);
+        await assert.rejects(weixin.func(page, { query: '招聘' }), error);
+        assert.equal(page.visits.length, 1);
+    }
+    const later = sogouPage(blankSearch);
+    await assert.rejects(weixin.func(later, { query: '招聘', page: 2 }), /blank response/);
+    assert.equal(later.visits.length, 1);
+    for (const [sample, error] of [[blankSearch, /did not expose/],
+        [{ url: 'https://www.sogou.com/captcha/', text: '此验证码用于确认这些请求是您的正常行为' }, /captcha/]]) {
+        const page = sogouPage(blankSearch, sample);
+        await assert.rejects(weixin.func(page, { query: '招聘' }), error);
+        assert.equal(page.visits.length, 2);
+    }
+});

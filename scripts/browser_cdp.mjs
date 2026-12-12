@@ -483,14 +483,15 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
     snapshot.capture = {backend:'builtin-cdp', targetId, trace};
     if (refused || [401,403,429].includes(snapshot.http_status)) {
       // Keep the exact page and its login/challenge state, not a reopened URL.
-      // The session broker releases ownership before activating the tab.
+      // Leave Sogou and WeChat verification in the background.
+      const background = ['www.sogou.com','weixin.sogou.com','mp.weixin.qq.com'].includes(new URL(snapshot.url).hostname);
       handedOff = true;
       try {
-        await send('JobHunt.handoffTarget', {targetId}, null);
+        await send('JobHunt.handoffTarget', {targetId,background}, null);
       } catch (error) {
         if (!/(?:wasn't found|method not found|unknown method|-32601)/i.test(error.message)) throw error;
         // Direct browser-level CDP has no cleanup broker; detach is enough.
-        await send('Target.activateTarget', {targetId}, null);
+        if (!background) await send('Target.activateTarget', {targetId}, null);
         await send('Target.detachFromTarget', {sessionId}, null);
       }
       snapshot.handoff = {required:true,targetId,kept_open:true,reason:'user_action_required'};
