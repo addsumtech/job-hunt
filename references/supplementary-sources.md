@@ -12,7 +12,7 @@ these routes; do not reconsider the provider when one of these sources is used:
 
 | Source | Required initial route |
 |---|---|
-| WeChat public accounts | OpenCLI `weixin download` for original article links |
+| WeChat public accounts | OpenCLI `weixin download` for originals. If leads are missing, use OpenCLI `weixin search` on Sogou, then read the originals. |
 | Xiaohongshu | OpenCLI |
 | Douyin | OpenCLI |
 | Toutiao | OpenCLI |
@@ -69,8 +69,9 @@ university and government recruitment pages with AnySearch. Combine the role,
 city, hiring season or employer with `"mp.weixin.qq.com/s/"` or `"原文链接"`.
 Open the matching notice and check which article belongs to the relevant
 employer. A bulletin can list several companies and unrelated links. Inspect
-both links and visible plain-text URLs. If no relevant link is found, document
-the gap and use the primary recruitment notice for what it actually says.
+both links and visible plain-text URLs. If the relevant article is still
+missing, use the Sogou fallback below. Keep the primary notice as evidence
+for what it actually says.
 
 Keep the referring page and exact `mp.weixin.qq.com/s/...` or
 `mp.weixin.qq.com/s?...` link. In discovery register the public search and
@@ -89,11 +90,24 @@ For `text_and_images`, check whether any required facts appear only in images.
 Keep unreadable or incomplete material marked as such. Do not repeat a
 download just because the article consists of posters.
 
-### Sogou WeChat search with user verification
+### Sogou WeChat fallback for missing leads
 
-Keep Sogou out of automatic fallback. Use `weixin search` only for an explicit
-search request. It may need human verification for each query. A blank page
-or an unrecognized layout does not establish zero results.
+When the user allows WeChat research and the sources above leave a concrete
+gap, run `weixin search` without asking for a separate Sogou request. Examples
+include a missing employer announcement, a repost without its original link,
+or an old notice that does not cover the requested hiring season. Skip the
+search when the evidence already answers the question. Never switch routes
+to get around a login, verification or access refusal.
+
+Use the employer, role, city or hiring year to target just the missing lead.
+In discovery, [register the fallback query](search-coverage.md) before the
+read. Use the exact registered text and the remaining round budget.
+
+```sh
+python scripts/run_tool.py --workspace "$ws" opencli weixin search "$query" --limit 5 -f json
+```
+
+A blank page or an unrecognized layout does not establish zero results.
 
 On a challenge, leave the exact tab in the background and follow
 [user recovery](user-recovery.md). Name the tab and ask the user to complete
@@ -104,7 +118,8 @@ tab may expose article title links before rendering the cards. Use these
 as leads only. Open the original to confirm its title, publisher, date and
 body. Ignore duplicate publisher and summary links.
 A Sogou redirect or a snippet alone is an unread lead. Verify each original
-with `weixin download` as above. A new challenge requires another handoff.
+with `weixin download` as above. If no suitable original can be read, record
+the unresolved gap. A new challenge requires another handoff.
 
 ### WeChat coverage for domestic job discovery
 

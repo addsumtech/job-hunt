@@ -534,6 +534,12 @@ Use a direction's `query_by_source` when a source needs more specific terms,
 such as employer, city and recruitment year for public recruitment notices.
 Register linked WeChat originals as `site: weixin`, `method: article` alongside
 the search source. Use OpenCLI `weixin download` on the observed links.
+If the user's links and public recruitment notices leave a specific WeChat
+lead missing, add the Sogou query to that direction's `query_by_source`
+under the article source ID and register the extension before running
+`weixin search`. Leave covered directions alone. For a challenge, follow
+[user recovery](../references/user-recovery.md) and resume the missing
+search or article after the user's confirmation.
 Preregister the actual search terms before reading.
 For a multi-round consultation, register at the collection owner before any
 round reads; register every round path there before using it. Scope can grow,

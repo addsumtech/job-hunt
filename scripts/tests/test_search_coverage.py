@@ -101,6 +101,81 @@ def test_linked_wechat_article_neither_requires_nor_replaces_a_source_search(tmp
     assert "article downloads" in gate.inspect(ws)[0]
 
 
+def test_wechat_fallback_only_for_gap_keeps_existing_coverage(tmp_path):
+    from search_capture import preflight
+    ws, data = build(tmp_path)
+    data["plan"]["sources"].append(
+        {"id": "wx", "site": "weixin", "label": "WeChat", "method": "article"})
+    data["plan"]["directions"].append({"id": "pm", "label": "Product", "query": "PM"})
+    save(ws, data)
+    gate.record_plan(ws)
+    original = capture(ws, [])
+    capture(ws, [{"title": "Found through employer"}], site="weixin", command="download")
+    data["checks"] = [
+        {"source": "a", "direction": key, "status": "done", "reason": "Reviewed", "evidence": ref}
+        for key, ref in [("ib", original), ("pm", capture(ws, [], query="PM"))]]
+    save(ws, data)
+    assert gate.inspect(ws) == []
+    query = "北京 产品 招聘"
+    with pytest.raises(ValueError, match="weixin download"):
+        preflight(ws, "weixin", command="search", query=query)
+    data["plan"]["directions"][1]["query_by_source"] = {"wx": query}
+    save(ws, data)
+    gate.record_plan(ws)
+    assert "coverage result" in gate.inspect(ws)[0]
+    preflight(ws, "weixin", command="search", query=query)
+    with pytest.raises(ValueError, match="weixin download"):
+        preflight(ws, "weixin", command="search", query="IB Analyst")
+    ref = capture(ws, [], site="weixin", query=query)
+    # The real OpenCLI wrapper journals a shell-quoted command, not a query field.
+    records = journal._records(ws)
+    records[-1].pop("query")
+    records[-1]["command_line"] = shlex.join(["opencli", "weixin", "search", query, "-f", "json"])
+    (ws / "journal.jsonl").write_text("".join(json.dumps(row) + "\n" for row in records))
+    data["checks"].append({"source": "wx", "direction": "pm", "status": "done",
+                           "reason": "Checked missing employer announcement", "evidence": ref})
+    save(ws, data)
+    assert gate.inspect(ws) == []
+    del data["plan"]["directions"][1]["query_by_source"]
+    save(ws, data)
+    with pytest.raises(ValueError, match="shrink or change"):
+        gate.record_plan(ws)
+
+
+def test_wechat_challenge_stops_round_and_resume_preserves_original_search(tmp_path):
+    from search_capture import preflight
+    owner, data = build(tmp_path)
+    data["plan"]["sources"].append(
+        {"id": "wx", "site": "weixin", "label": "WeChat", "method": "article"})
+    save(owner, data)
+    gate.record_plan(owner)
+    close(owner, data, capture(owner, []))
+    query = "投资银行 校招"
+    data["plan"]["directions"][0]["query_by_source"] = {"wx": query}
+    save(owner, data)
+    gate.record_plan(owner)
+    capture(owner, [], site="weixin", classification="platform_limit", query=query)
+    for command in ("search", "download"):
+        with pytest.raises(ValueError, match="READ_AFTER_STOP"):
+            preflight(owner, "weixin", command=command, query=query)
+    resume = tmp_path / "resume"
+    (resume / "raw").mkdir(parents=True)
+    (resume / "shortlist.yaml").write_text("rows: []\n")
+    (owner / "collection.yaml").write_text(yaml.safe_dump({"rounds": [{"workspace": "../resume"}]}))
+    data["plan"]["rounds"] = ["../resume"]
+    save(owner, data)
+    gate.record_plan(owner)
+    save(resume, {"plan": {k: v for k, v in data["plan"].items() if k != "rounds"}})
+    gate.record_plan(resume)
+    preflight(resume, "weixin", command="search", query=query)
+    ref = capture(resume, [], site="weixin", query=query)
+    preflight(resume, "weixin", command="download")
+    data["checks"].append({"source": "wx", "direction": "ib", "status": "done",
+                           "reason": "Resumed", "evidence": {**ref, "workspace": "../resume"}})
+    save(owner, data)
+    assert gate.inspect(owner) == []
+
+
 def source_query_plan():
     return {"sources": [
         {"id": "jobs", "site": "51job", "label": "Jobs", "method": "search"},

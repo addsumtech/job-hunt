@@ -252,7 +252,15 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
         result["classification"] = "platform_limit"
         result["signal_id"] = "cdp-user-action-required"
         result["error_message"] = "The daily-browser page requires user action and was kept open."
-        result["remedy"] = "Stop this site for this round; do not retry. " + recovery_guidance()
+        if site == "weixin" and command == "search":
+            result["remedy"] = (
+                "Stop this site for this round. Keep the tab in the background. "
+                "Name the actual obstacle. For a CAPTCHA, tell the user now in their language, "
+                "e.g. 搜狗微信需要验证。请在后台的「搜狗搜索」"
+                "或「元宝搜索」页完成验证，回复“好了”后我会接着查原文。 "
+                + recovery_guidance())
+        else:
+            result["remedy"] = "Stop this site for this round; do not retry. " + recovery_guidance()
         return result
 
     # ---- exit code before adapter output -----------------------------

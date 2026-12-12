@@ -67,9 +67,9 @@ def validate_record(record, workspace):
     return []
 
 
-def preflight(workspace, site, url='', command=None):
+def preflight(workspace, site, url='', command=None, query=None):
     """Check the owning round before a network read, not only at delivery."""
-    from check_search_coverage import FILE, _plan, _registrations
+    from check_search_coverage import FILE, _plan, _registrations, wechat_fallback_queries
     from record_browser_capture import read_retrieval_calls, check_stop_order, validate_record as browser_record
     root = Path(workspace).resolve()
     if journal.corrupt_lines(root):
@@ -83,7 +83,8 @@ def preflight(workspace, site, url='', command=None):
     if source is None:
         raise ValueError(f'UNPLANNED_SOURCE: register {site} in this round before reading')
     if source['method'] == 'article' and command != 'download':
-        raise ValueError('Supplementary WeChat reads require weixin download, not a search')
+        if command != 'search' or query not in wechat_fallback_queries(plan, source['id']).values():
+            raise ValueError('Use weixin download for originals or register the exact fallback query before weixin search')
     calls = read_retrieval_calls(root)
     if check_stop_order(calls + [dict(action=ACTION, site=site, url=url)]):
         raise ValueError('READ_AFTER_STOP: resolve the source refusal before resuming')

@@ -62,10 +62,30 @@ for each direction. A detail page alone cannot close a source search.
 
 For original WeChat links found during research, add a supplementary source
 `{id: articles, site: weixin, label: WeChat originals, method: article}`
-alongside a search or catalog source. This registers only OpenCLI
+alongside a search or catalog source. By default this permits only OpenCLI
 `weixin download`. Record the actual reading scope in the research notes.
-Do not add direction checks for this supplementary source. It supplies no
-search credit and cannot close any search or catalog check.
+Linked articles alone require no direction checks and earn no search credit.
+
+**Missing WeChat lead.** Add a `query_by_source` entry keyed by the existing
+article source ID only on the direction with the gap. For example, if the
+source ID is `articles`, extend the existing direction in place:
+
+```yaml
+directions:
+  - id: data_pm
+    label: Beijing data product roles
+    query: 北京 数据产品经理 招聘
+    query_by_source:
+      articles: 北京 数据产品经理 2027 校招
+```
+
+Keep all earlier entries. Register the extension with `--record-plan` at the
+owner and the reading round before the Sogou read. Only this added pair
+requires another check (`source: articles`, `direction: data_pm`). Use the
+exact query as the first positional argument to `weixin search`. Preserve
+the original checks and record a disposition for each new lead. A download
+cannot close the search check. After a challenge, keep the same query in
+the linked resume round and reference its fresh evidence at the owner.
 
 When the same direction needs different search terms on different sources, keep
 the ordinary `query` as the default and preregister overrides by **source id**:
@@ -79,7 +99,7 @@ directions:
       web: 上海 React 前端工程师 招聘 2026
 ```
 
-Here `web` must be the id of a registered `method: search` source. Its capture
+Here `web` is the id of a registered `method: search` source. Its capture
 must match the override exactly; other search sources still match `query`.
 Unknown source ids, blank queries and catalog overrides are rejected. Register
 these terms before retrieval; an existing direction's query or overrides cannot

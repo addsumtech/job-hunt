@@ -59,6 +59,14 @@ def test_weixin_record_checks_saved_body_before_reporting_text(tmp_path, body, e
         assert rc == 0 and record["row_count"] == 1
 
 
+def test_weixin_verification_handoff_names_the_tab_and_waits_for_confirmation():
+    error = "[cdp] USER_ACTION_REQUIRED: login or verification tab kept open in the daily browser: abc"
+    r = coc.classify("weixin", "search", 1, "", error)
+    assert r["classification"] == "platform_limit" and not r["empty_result"]
+    assert "搜狗" in r["remedy"] and "元宝" in r["remedy"]
+    assert "explicit user confirmation" in r["remedy"] and "same source" in r["remedy"]
+
+
 def test_weixin_article_download_and_search_have_separate_success_criteria():
     rows = json.dumps([{"title": "招聘", "url": "https://mp.weixin.qq.com/s/example"}])
     assert coc.classify("weixin", "search", 0, rows, "")["classification"] == "ok"

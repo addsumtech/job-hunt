@@ -47,6 +47,18 @@ In Chinese:
 If the browser tool is disconnected, explain and resolve that separately. A
 working bridge is not proof of a logged-in or verified website session.
 
+For a Sogou WeChat challenge, identify the actual tab (搜狗搜索 or 元宝搜索)
+and the query. For example:
+
+> 搜狗微信查“北京 数据产品经理 招聘”时需要验证。我把「搜狗搜索」页留在了后台。请在这个页面完成验证，回复“好了”后我会接着查原文。
+
+After a clear completion reply such as “好了”, continue without requesting
+the search brief again. Register the linked round below. Check the verified
+result page first if available. If the tab is gone or a fresh search receipt
+is needed, use the same registered query for the single access check. For an
+interrupted article download, resume from the original link. Read the matching
+article body and verify the account and date. Keep earlier successful reads.
+
 ## 2. Wait, while keeping completed work
 
 Keep the original `raw/`, `journal.jsonl`, brief and collected rows unchanged.

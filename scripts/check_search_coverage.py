@@ -83,7 +83,7 @@ def _plan(value):
     if any(s["method"] == "search" for s in value["sources"]):
         if any(not _nonempty(d.get("query")) for d in value["directions"]):
             raise ValueError("search directions require an actual query")
-    search_sources = {s["id"] for s in value["sources"] if s["method"] == "search"}
+    search_sources = {s["id"] for s in value["sources"] if s["method"] in ("search", "article")}
     for direction in value["directions"]:
         overrides = direction.get("query_by_source", {})
         if (not isinstance(overrides, dict)
@@ -94,8 +94,35 @@ def _plan(value):
 
 
 def _extends(old, new):
-    return (all(all(item in new[key] for item in old[key]) for key in ("sources", "directions"))
+    # A gap may surface after reading the primary results. Only the optional
+    # WeChat query can be added to an existing direction, never rewritten.
+    articles = {s["id"] for s in new["sources"] if s["method"] == "article"}
+    directions = {d["id"]: d for d in new["directions"]}
+    for before in old["directions"]:
+        after = directions.get(before["id"])
+        if not after:
+            return False
+        overrides = before.get("query_by_source", {})
+        additions = {k: v for k, v in after.get("query_by_source", {}).items()
+                     if k in articles and k not in overrides}
+        if additions:
+            before = dict(before, query_by_source={**overrides, **additions})
+        if before != after:
+            return False
+    return (all(s in new["sources"] for s in old["sources"])
             and all(item in new.get("rounds", []) for item in old.get("rounds", [])))
+
+
+def wechat_fallback_queries(plan, source_id):
+    return {d["id"]: d["query_by_source"][source_id] for d in plan["directions"]
+            if source_id in d.get("query_by_source", {})}
+
+
+def _wechat_query(call):
+    if call.get("query"):
+        return call["query"]
+    args = shlex.split(call.get("command_line") or "")
+    return args[3] if len(args) > 3 and args[:3] == ["opencli", "weixin", "search"] else None
 
 
 def _stamp(value):
@@ -260,10 +287,17 @@ def _inspect(workspace):
             site = call.get("site")
             if site not in sources:
                 raise ValueError(f"unplanned source: {site}")
-            if sources[site]["method"] == "article" and (
-                    call.get("action") != "adapter_call" or call.get("command") != "download"):
-                raise ValueError("supplementary WeChat reads must be article downloads")
             registered = next(e for e in entries if sources[site] in e["plan"]["sources"])
+            if sources[site]["method"] == "article":
+                source_id = sources[site]["id"]
+                if call.get("action") != "adapter_call" or call.get("command") not in ("download", "search"):
+                    raise ValueError("supplementary WeChat reads must be article downloads or planned searches")
+                if call["command"] == "search":
+                    query = _wechat_query(call)
+                    registered = next((e for e in entries if query in
+                                       wechat_fallback_queries(e["plan"], source_id).values()), None)
+                    if not registered:
+                        raise ValueError("supplementary WeChat reads must be article downloads unless a fallback query is registered")
             if _stamp(call.get("retrieved_at") or call.get("ts")) < _stamp(registered["ts"]):
                 raise ValueError(f"source {site} was read before plan registration")
             if collection.exists() and root != workspace:
@@ -320,10 +354,9 @@ def _inspect(workspace):
             raise ValueError("blocked coverage requires a captured access failure")
 
     checks = data.get("checks", [])
-    # Linked articles supplement a search. They neither require nor satisfy a
-    # keyword search, even when the referring page came from a different site.
-    expected = {(s["id"], d["id"]) for s in plan["sources"] if s["method"] != "article"
-                for d in plan["directions"]}
+    # A download alone never creates a search obligation or earns search credit.
+    expected = {(s["id"], d["id"]) for s in plan["sources"] for d in plan["directions"]
+                if s["method"] != "article" or s["id"] in d.get("query_by_source", {})}
     if (not isinstance(checks, list) or any(not isinstance(c, dict) for c in checks)
             or len(checks) != len(expected)
             or {(c.get("source"), c.get("direction")) for c in checks} != expected):
@@ -335,14 +368,23 @@ def _inspect(workspace):
         if status not in {"done", "blocked"}:
             raise ValueError(f"pending source/direction: {item['source']}/{item['direction']}")
         call, _ = evidence(item.get("evidence"), source["site"])
+        if source["method"] == "article":
+            planned = direction["query_by_source"][source["id"]]
+            if call.get("command") != "search" or _wechat_query(call) != planned:
+                raise ValueError("WeChat fallback requires the registered search query")
+            registration = next(e for e in entries if direction["id"] in
+                                wechat_fallback_queries(e["plan"], source["id"]))
+        else:
+            # Adding an optional WeChat query leaves earlier primary evidence valid.
+            registration = next(e for e in entries if any(
+                d["id"] == direction["id"] for d in e["plan"]["directions"]))
+        if _stamp(call.get("retrieved_at") or call.get("ts")) < _stamp(registration["ts"]):
+            raise ValueError("direction was added after its claimed coverage capture")
         if status == "blocked":
             blocked(item, call)
             if call.get("classification") not in STOP_CLASSES and call.get("command") != "search":
                 raise ValueError("one failed detail read does not close source search coverage")
         else:
-            registration = next(e for e in entries if direction in e["plan"]["directions"])
-            if _stamp(call.get("retrieved_at") or call.get("ts")) < _stamp(registration["ts"]):
-                raise ValueError("direction was added after its claimed coverage capture")
             if call.get("classification") != "ok" or call.get("command") != "search":
                 raise ValueError("done coverage requires a successful search/catalog capture")
             if not _nonempty(item.get("reason")):
