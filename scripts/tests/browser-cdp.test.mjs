@@ -209,14 +209,14 @@ test('document complete still waits for the requested rendered description',asyn
   assert.equal(commands.filter(c=>c.method==='Page.navigate').length,1);
 });
 
-test('revealing an observed lazy node activates only the owned tab and waits for its description',async()=>{
+test('revealing a lazy node waits for the description in the background',async()=>{
   const {Socket,commands,target,session}=fixture({pageTextReady:false,textAfterReveal:true});
   const result=await capture({endpoint:'ws://127.0.0.1:9222/devtools/browser/test',url:'https://example.com/',waitStagesMs:[2,4,8],waitForText:'About the job',revealSelector:'#job-description',settleMs:0,WebSocketImpl:Socket});
   assert.equal(result.load_timed_out,false);
   assert.deepEqual(result.render_wait_budgets_ms,[2,4]);
   assert.equal(result.reveal.performed,true);
   assert.equal(result.reveal.after_wait_stage,1);
-  assert.deepEqual(commands.filter(c=>c.method==='Target.activateTarget').map(c=>c.params.targetId),[target]);
+  assert.equal(commands.some(c=>['Target.activateTarget','Page.bringToFront'].includes(c.method)),false);
   const scrolls=commands.filter(c=>c.params.expression?.includes('.scrollIntoView('));
   assert.equal(scrolls.length,1);
   assert.equal(scrolls[0].sessionId,session);
@@ -236,7 +236,7 @@ test('an unfilled revealed node retains the timeout without repeated scrolling',
   const result=await capture({endpoint:'ws://127.0.0.1:9222/devtools/browser/test',url:'https://example.com/',waitStagesMs:[2,4,8],waitForText:'About the job',revealSelector:'#job-description',settleMs:0,WebSocketImpl:Socket});
   assert.equal(result.load_timed_out,true);
   assert.deepEqual(result.render_wait_budgets_ms,[2,4,8]);
-  assert.equal(commands.filter(c=>c.method==='Target.activateTarget').length,1);
+  assert.equal(commands.filter(c=>c.method==='Target.activateTarget').length,0);
   assert.equal(commands.filter(c=>c.params.expression?.includes('.scrollIntoView(')).length,1);
   assert.deepEqual(commands.filter(c=>c.method==='Target.closeTarget').map(c=>c.params.targetId),[target]);
 });

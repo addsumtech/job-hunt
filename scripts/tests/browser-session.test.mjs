@@ -30,11 +30,14 @@ test('successive clients share one connection and cannot access each others tabs
   try {
     const a=client(), b=client();
     const ta=(await call(a,1,'Target.createTarget',{url:'about:blank'})).result.targetId;
-    const tb=(await call(b,1,'Target.createTarget',{url:'about:blank'})).result.targetId;
+    const tb=(await call(b,1,'Target.createTarget',{url:'about:blank',background:false})).result.targetId;
+    assert.ok(commands.filter(c=>c.method==='Target.createTarget').every(c=>c.params.background===true));
     assert.notEqual(ta,tb);
     assert.ok((await call(b,2,'Target.attachToTarget',{targetId:ta})).error);
     assert.ok((await call(a,2,'Target.getTargets')).error);
     const sa=(await call(a,3,'Target.attachToTarget',{targetId:ta,flatten:true})).result.sessionId;
+    assert.ok((await call(a,4,'Target.activateTarget',{targetId:ta})).error);
+    assert.ok((await call(a,5,'Page.bringToFront',{},sa)).error);
     assert.ok((await call(b,3,'Runtime.evaluate',{expression:'1'},sa)).error);
     upstream.emit('message',JSON.stringify({sessionId:sa,method:'Page.loadEventFired'}));
     assert.equal(a.received.at(-1).method,'Page.loadEventFired');
@@ -48,7 +51,7 @@ test('successive clients share one connection and cannot access each others tabs
     const sc=(await call(c,2,'Target.attachToTarget',{targetId:tc,flatten:true})).result.sessionId;
     assert.ok((await call(c,3,'JobHunt.handoffTarget',{targetId:'existing-user-tab'})).error);
     assert.ok(!(await call(c,4,'JobHunt.handoffTarget',{targetId:tc})).error);
-    assert.ok(commands.some(x=>x.method==='Target.activateTarget'&&x.params.targetId===tc));
+    assert.ok(!commands.some(x=>['Target.activateTarget','Page.bringToFront'].includes(x.method)));
     assert.ok(commands.some(x=>x.method==='Target.detachFromTarget'&&x.params.sessionId===sc));
     assert.ok((await call(c,5,'Runtime.evaluate',{expression:'1'},sc)).error);
     assert.ok((await call(c,6,'Target.closeTarget',{targetId:tc})).error);

@@ -369,8 +369,8 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
         )`, returnByValue:true});
         refused = wall.result?.value === true;
         if (refused) break;
-        // Only reveal an observed lazy-loaded node after the first background
-        // wait. Activation is restricted to the tab this capture created.
+        // Scroll only inside this capture's background tab. If the site needs
+        // foreground visibility, keep the timeout instead of stealing focus.
         if (reveal && renderWaits.length === 1) {
           const selector = JSON.stringify(revealSelector);
           const found = await send('Runtime.evaluate', {
@@ -378,8 +378,6 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
           });
           if (found.exceptionDetails) throw Error('Invalid reveal selector');
           if (found.result?.value !== true) throw Error(`Reveal selector not found: ${revealSelector}`);
-          await send('Target.activateTarget', {targetId}, null);
-          if (settleMs) await new Promise(r => setTimeout(r, settleMs));
           const scrolled = await send('Runtime.evaluate', {
             expression:`(() => {const node = document.querySelector(${selector}); if (!node) return false; node.scrollIntoView({block:'center',behavior:'instant'}); return true;})()`, returnByValue:true,
           });

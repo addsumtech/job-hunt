@@ -134,7 +134,8 @@ export async function createSession({endpoint, WebSocket, WebSocketServer,
       } catch {return false;}
     }
     if (method === 'JobHunt.handoffTarget') return !sessionId && targets.get(params.targetId) === client;
-    if (['Target.attachToTarget','Target.closeTarget','Target.getTargetInfo','Target.activateTarget'].includes(method)) {
+    if (method === 'Page.bringToFront') return false;
+    if (['Target.attachToTarget','Target.closeTarget','Target.getTargetInfo'].includes(method)) {
       return targets.get(params.targetId) === client;
     }
     if (method === 'Target.detachFromTarget') return owners.get(params.sessionId) === client;
@@ -159,6 +160,8 @@ export async function createSession({endpoint, WebSocket, WebSocketServer,
       if (!allowed(client, command)) {
         send(client, {id:command.id,error:{code:-32000,message:'CDP operation is outside this client-owned tab/session'}});return;
       }
+      // Older callers may omit the flag. Never let a lookup take focus.
+      if (command.method === 'Target.createTarget') command.params.background = true;
       if (command.method === 'JobHunt.handoffTarget') {
         // A login/verification page now belongs to the user. Release it before
         // acknowledging, so disconnect/idle/stop cleanup cannot close it and
@@ -170,8 +173,7 @@ export async function createSession({endpoint, WebSocket, WebSocketServer,
           forward(null, {method:'Target.detachFromTarget',params:{sessionId:id}}, true);
         }
         lastUse = Date.now();
-        if (command.params.background === true) send(client, {id:command.id,result:{}});
-        else forward(client, {id:command.id,method:'Target.activateTarget',params:{targetId}});
+        send(client, {id:command.id,result:{}});
         publish();return;
       }
       lastUse = Date.now();forward(client, command);

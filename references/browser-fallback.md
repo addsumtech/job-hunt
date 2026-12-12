@@ -212,15 +212,15 @@ python3 scripts/run_tool.py --browser chrome browser \
   --output '<ws>/raw/<site>-browser-revealed.json'
 ```
 
-After the first 15-second wait and the refusal check, this option activates only
-the capture's own tab, lets it settle for 1.5 seconds, and scrolls the specified
-node into view once. The remaining
+After the first 15-second wait and the refusal check, this option scrolls the
+specified node into view once inside the capture's own background tab. The remaining
 30- and 60-second waits still require the requested text; scrolling alone does
 not establish a complete JD. A missing or invalid selector returns an error and
 closes the task tab instead of scrolling elsewhere. The snapshot's `reveal`
 field records whether the action occurred. No application button is clicked and
-no website private API is called. Without this option, captures stay in the
-background. Do not guess selectors or enable it routinely: retain the observed
+no website private API is called. If the site still needs a visible tab, leave
+the description unconfirmed and let the user choose when to open it.
+Do not guess selectors or enable it routinely: retain the observed
 lazy-loading evidence and obey the same capture/import and refusal-stop rules.
 
 Save the JSON string's contents as `raw/<site>-browser-<n>.json`, without rewriting
