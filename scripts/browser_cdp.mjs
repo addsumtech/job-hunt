@@ -28,7 +28,7 @@ export async function dailyEndpoint(browser, {platform = process.platform, home 
 }
 
 // Navigation-only helpers: data arguments are never interpolated as page code.
-export const REFUSAL = /(?:enter|complete|solve) (?:the |this |a )?captcha|(?:verify|verifying|confirm) (?:that )?you are (?:a )?human|access denied|too many requests|please (?:sign|log) in|(?:sign|log) in (?:required|to continue|to view)|(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|请按住滑块[，,\s]*拖动到最右边|为了更好的访问体验[，,\s]*请进行验证|(?:验证|确认)(?:您|你)(?:是否)?是(?:真人|人类)|(?:正在|请|需要).{0,8}(?:真人验证|人机验证)|验证成功[。.!！\s]*正在等待|verification successful[.!\s]*waiting for|checking your browser|認証が必要|ログインが必要|로그인이 필요|접근이 제한|人机验证|真人验证|请按住滑块|unusual traffic|需要进行其他验证/i;
+export const REFUSAL = /(?:enter|complete|solve) (?:the |this |a )?captcha|(?:verify|verifying|confirm) (?:that )?you are (?:a )?human|access denied|too many requests|please (?:sign|log) in|(?:sign|log) in (?:required|to continue|to view)|(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|登录查看完整内容|请按住滑块[，,\s]*拖动到最右边|为了更好的访问体验[，,\s]*请进行验证|(?:验证|确认)(?:您|你)(?:是否)?是(?:真人|人类)|(?:正在|请|需要).{0,8}(?:真人验证|人机验证)|验证成功[。.!！\s]*正在等待|verification successful[.!\s]*waiting for|checking your browser|認証が必要|ログインが必要|로그인이 필요|접근이 제한|人机验证|真人验证|请按住滑块|unusual traffic|需要进行其他验证/i;
 // A verification interstitial can render no readable text at all: WeChat's
 // article captcha (/mp/wappoc_appmsgcaptcha) came back with an empty body on
 // 2026-11-18, so the text pattern above never saw it, the tab was closed and
@@ -483,15 +483,12 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
     snapshot.capture = {backend:'builtin-cdp', targetId, trace};
     if (refused || [401,403,429].includes(snapshot.http_status)) {
       // Keep the exact page and its login/challenge state, not a reopened URL.
-      // Leave Sogou and WeChat verification in the background.
-      const background = ['www.sogou.com','weixin.sogou.com','mp.weixin.qq.com'].includes(new URL(snapshot.url).hostname);
       handedOff = true;
       try {
-        await send('JobHunt.handoffTarget', {targetId,background}, null);
+        await send('JobHunt.handoffTarget', {targetId,background:true}, null);
       } catch (error) {
         if (!/(?:wasn't found|method not found|unknown method|-32601)/i.test(error.message)) throw error;
         // Direct browser-level CDP has no cleanup broker; detach is enough.
-        if (!background) await send('Target.activateTarget', {targetId}, null);
         await send('Target.detachFromTarget', {sessionId}, null);
       }
       snapshot.handoff = {required:true,targetId,kept_open:true,reason:'user_action_required'};

@@ -97,7 +97,8 @@ node scripts/browser_cdp.mjs --browser chrome --url '<original-page-url>' \
 The helper creates its own background tab, captures the rendered DOM,
 and records a main-document HTTP status when CDP reports it. It never selects an
 existing tab. Completed task tabs are closed; login or verification pages are
-kept open and brought forward for the user, including after session shutdown.
+kept open in the background, including after session shutdown. Notify the user
+which tab needs their attention without switching focus.
 Read/classify and import this file before the next read of the same
 site. Navigation failures return an error, not an empty success. The reader
 supports known HTTP(S) URLs and explicit read-only navigation to an observed

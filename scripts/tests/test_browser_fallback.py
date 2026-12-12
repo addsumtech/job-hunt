@@ -99,6 +99,7 @@ def test_textless_recruitment_landing_page_is_not_zero_matches(tmp_path, text, s
 
 
 @pytest.mark.parametrize("text", [
+    "任职要求：本科及以 登录查看完整内容",
     "抱歉，您所在的用户组(游客)无法进行此操作",
     "抱歉，您所在的用户组（游客）无法进行此操作",
     "抱歉，您所在的用戶組（遊客）無法進行此操作",

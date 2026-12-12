@@ -62,6 +62,7 @@ test('capture retains the exact refusal page for the user instead of closing it'
   const {Socket,commands,target,session}=fixture({status:403});
   const result=await capture({endpoint:'ws://127.0.0.1:9222/devtools/browser/test',url:'https://example.com/',settleMs:0,WebSocketImpl:Socket});
   assert.equal(result.http_status,403);
+  assert.equal(commands.find(c=>c.method==='JobHunt.handoffTarget').params.background,true);
   assert.equal(result.capture.backend,'builtin-cdp');
   assert.deepEqual(commands.filter(c=>c.method==='Target.closeTarget'),[]);
   assert.deepEqual(commands.filter(c=>c.method==='JobHunt.handoffTarget').map(c=>c.params.targetId),[target]);

@@ -104,6 +104,26 @@ function buildExtractSearchResultsEvaluate() {
                 });
             }
         }
+        // After the user verifies, Sogou can redirect the article vertical to
+        // Yuanbao. Publisher, title and excerpt all link to the same article.
+        if (hostname === 'so.qq.com' && pathname === '/isearch'
+            && ['weixin_vertical', 'weixin_article'].includes(new URL(window.location.href).searchParams.get('tab'))) {
+            const seen = new Set();
+            for (const link of document.querySelectorAll('a.text-yb-h2[href]')) {
+                if (!link.getClientRects().length || link.hostname !== 'mp.weixin.qq.com' || !/^https?:$/.test(link.protocol)
+                    || !(link.pathname.startsWith('/s/') || (link.pathname === '/s' && link.search))
+                    || seen.has(link.href)) continue;
+                const title = clean(link.innerText);
+                if (!title) continue;
+                seen.add(link.href);
+                const text = clean(link.parentElement?.innerText);
+                const start = text.indexOf(title);
+                extracted.push({ title, url: link.href,
+                    summary: start < 0 ? '' : text.slice(start + title.length).trim(),
+                    publish_time: start < 0 ? '' : text.slice(0, start).match(/\d{4}-\d{2}-\d{2}/)?.[0] || '',
+                });
+            }
+        }
         const rows = extracted.filter((row) => row.title && row.url);
 
         return {

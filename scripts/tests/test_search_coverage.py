@@ -577,11 +577,12 @@ def test_a_resume_round_read_before_registration_cannot_complete(tmp_path):
 SOGOU = "https://weixin.sogou.com/link?url=dn9a_{}&type=2&query=%E6%A0%A1%E6%8B%9B"
 
 
-def test_wechat_search_links_stay_distinct_leads(tmp_path):
+@pytest.mark.parametrize("template", [SOGOU, "https://mp.weixin.qq.com/s?mid={}&idx=1"])
+def test_wechat_search_links_stay_distinct_leads(tmp_path, template):
     # opencli weixin search returns weixin.sogou.com/link?url=... for every
     # article; a path word such as "link" is not a posting id.
     ws, data = build_for(tmp_path, "weixin")
-    rows = [{"title": t, "url": SOGOU.format(x), "summary": s}
+    rows = [{"title": t, "url": template.format(x), "summary": s}
             for t, x, s in [("行业评论", "AAA111", "行业分析"), ("2027校招公告", "BBB222", "招聘"),
                             ("校招补录", "CCC333", "补录")]]
     ref = capture(ws, rows, site="weixin")

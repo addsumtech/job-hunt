@@ -2,6 +2,7 @@ OpenCLI CDP compatibility patch, based on @jackwener/opencli 1.8.7.
 Upstream: https://github.com/jackwener/opencli (Apache-2.0).
 Modified by job-hunt on 2026-09-11: direct CDP routing, daily-Chrome discovery,
 task-owned browser sessions and cleanup, CDP diagnostics, extension notice removal.
-Modified by job-hunt on 2026-12-12: Sogou Weixin search form fallback and
-background verification handoff (clis/weixin/search.js and browser/cdp.js).
+Modified by job-hunt on 2026-12-12: Sogou Weixin search form fallback, verified
+Yuanbao article links and background handoff for login or verification
+(clis/weixin/search.js and browser/cdp.js).
 Only apply to the exact version and original file hashes in manifest.json.

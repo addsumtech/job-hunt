@@ -89,24 +89,20 @@ For `text_and_images`, check whether any required facts appear only in images.
 Keep unreadable or incomplete material marked as such. Do not repeat a
 download just because the article consists of posters.
 
-### Sogou diagnostics only
+### Sogou WeChat search with user verification
 
-Sogou is excluded from default discovery and fallback. Only test
-`weixin search` on explicit request, separately from supplementary article
-reads. A search result, redirect or challenge never establishes an article
-read. Stop on verification and preserve the tab in the background. Record
-the restriction and continue independent research within the agreed scope.
-The bundled OpenCLI adapter tries Sogou's homepage article form once when
-the first legacy search page returns HTTP 200 with a zero-byte plain-text body.
-A blank or unrecognized page does not establish zero results. Refresh older private
-installs with `python scripts/setup_dependencies.py --discovery --browser chrome`.
-Sogou search rows may carry a `weixin.sogou.com/link?url=...` redirect. Opening it in the
-browser can land on WeChat's verification page
-(`mp.weixin.qq.com/mp/wappoc_appmsgcaptcha`); the reader then marks the capture
-`blocked`, hands the page to the user and stops the source. Use the article
-address only when a capture reaches the original WeChat article.
-Never construct one from a redirect, and report a row whose article was not
-read as an unread lead.
+Keep Sogou out of automatic fallback. Use `weixin search` only for an explicit
+search request. It may need human verification for each query. A blank page
+or an unrecognized layout does not establish zero results.
+
+On a challenge, leave the exact tab in the background and follow
+[user recovery](user-recovery.md). Name the tab and ask the user to complete
+verification. After confirmation, check the resulting page before repeating
+any search. Sogou may redirect to Yuanbao (元宝搜索) at `so.qq.com/isearch`.
+Match the query and the 公众号 results. Keep visible title links to
+`mp.weixin.qq.com` and ignore duplicate publisher and summary links.
+A Sogou redirect or a snippet alone is an unread lead. Verify each original
+with `weixin download` as above. A new challenge requires another handoff.
 
 ### WeChat coverage for domestic job discovery
 

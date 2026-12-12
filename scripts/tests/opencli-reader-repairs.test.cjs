@@ -366,6 +366,23 @@ function sogouPage(...pages) {
     };
 }
 
+test('verified Sogou redirect reads only original WeChat titles in the article vertical', async () => {
+    const article = Object.assign(new URL('https://mp.weixin.qq.com/s?item=1'), {
+        innerText: '数据产品经理面试', parentElement: { innerText: '作者\n2026-12-12\n数据产品经理面试\n第一轮' },
+        getClientRects: () => [{}],
+    });
+    const sample = { url: 'https://so.qq.com/isearch?tab=weixin_vertical&query=面试',
+        headings: [article, article, { ...article, href: 'hidden', getClientRects: () => [] },
+            { ...article, href: 'https://example.org/s/abc', hostname: 'example.org' }] };
+    const rows = await weixin.func(sogouPage(blankSearch, sample), { query: '面试' });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].url, article.href);
+    assert.equal(rows[0].publish_time, '2026-12-12');
+    assert.equal(rows[0].summary, '第一轮');
+    await assert.rejects(weixin.func(sogouPage({ ...sample, url: 'https://so.qq.com/isearch?tab=web' }),
+        { query: '面试' }), /did not expose/);
+});
+
 test('weixin keeps legacy articles, page ranking and limit without another navigation', async () => {
     const card = { querySelector: selector => ({
         'h3 a[href]': { textContent: '上海 招聘', getAttribute: () => '/link?url=abc' },

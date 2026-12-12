@@ -15,7 +15,8 @@ connected browser and tell you when they are done (in Chinese, “已完成，�
 was stopped and continuing elsewhere is not this hand-off. Keep the request
 pending until the user responds; never simulate their confirmation in a test.
 
-Keep that page open and bring it forward in the user's daily browser, reusing
+Keep the exact page open in the background. Give its title so the user can find
+it without switching their active window. Use the daily browser, reusing
 the selected profile and its login state. Do not close it when the read fails,
 the tool exits or the browser session stops. The bundled readers release such
 tabs from their automatic cleanup. Never close the browser or any original user

@@ -26,6 +26,7 @@ function reader(source = patched, options = {}) {
     const login = {getClientRects: () => options.visibleLogin ? [1] : []};
     const window = {location: {href: url, pathname: new URL(url).pathname}};
     const document = {
+        body: { innerText: options.bodyText || '' },
         title: options.missingCompany ? 'Synthetic job' : '「Synthetic frontend role招聘」_Synthetic client招聘-BOSS直聘',
         querySelector(selector) {
             if (selector === '.job-sider .sider-company' && options.companyFacts) {
@@ -82,6 +83,13 @@ function reader(source = patched, options = {}) {
     return {run: () => config.func(page, {'security-id': id}), navigations,
         get reads() { return reads; }};
 }
+
+test('a truncated BOSS description needs login even when duties are visible', async () => {
+    const result = reader(patched, {bodyText: '工作职责\n任职要求：本科及以\n登录查看完整内容'});
+    await assert.rejects(result.run(), error => error.code === 'AUTH_REQUIRED');
+    assert.equal(result.reads, 0);
+    assert.ok((await reader(patched, {bodyText: '登录/注册\n完整任职要求'}).run())[0].description);
+});
 
 test('original fixture reproduces false AUTH_REQUIRED on the same headhunter DOM', async () => {
     await assert.rejects(reader(original).run(), error => error.code === 'AUTH_REQUIRED');

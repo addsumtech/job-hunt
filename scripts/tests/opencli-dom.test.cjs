@@ -53,6 +53,14 @@ test('current detail layout returns the posting fields and only the full descrip
     assert.equal(result.description, 'ResponsibilitiesBuild the platform.Required skillsProduct experience.');
 });
 
+test('a tracking sentinel between the Indeed heading and body is not the description', async () => {
+    const html = currentJob('Verified body').replace('<div>Verified body</div>',
+        '<div data-testid="vj-rcv-flag-sentinel-jobDescriptionTitleSeen"></div>' +
+        '<div class="simple-job-description-html">Verified body</div>');
+    const row = await extract('job', html);
+    assert.equal(row.description, 'Verified body');
+});
+
 test('a current title with no description is not ready', async () => {
     const result = await extract('job', currentJob(''), undefined, window => {
         window.setTimeout = callback => { callback(); return 0; };

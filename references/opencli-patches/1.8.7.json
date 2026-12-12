@@ -42,7 +42,7 @@
     {
       "path": "indeed/job.js",
       "base_sha256": "8182e944812107c5eaf5216cf7ed9eba64156e4c0cabb4bbdefe72094b893878",
-      "patched_sha256": "c1e116b4e3ac192c4a62af7c68a311000a82f0d34945659da1710efd23bdaa85",
+      "patched_sha256": "a1da7e56afc168e8f0f5513c8a3350db81b10cd19973f65d0c7c30241dec1cb2",
       "replacements": [
         {
           "old": "const location = document.querySelector('[data-testid=\"jobsearch-JobInfoHeader-companyLocation\"] div, [data-testid=\"inlineHeader-companyLocation\"]')?.textContent?.trim() ?? '';",
@@ -62,7 +62,7 @@
         },
         {
           "old": "                let ready = !!document.querySelector('#jobDescriptionText, h1, [data-testid=\"error-page\"]');\n                for (let i = 0; i < 30; i++) {\n                    if (ready) break;\n                    await new Promise(r => setTimeout(r, 500));\n                    ready = !!document.querySelector('#jobDescriptionText, h1, [data-testid=\"error-page\"]');\n                }",
-          "new": "                const readDescription = () => {\n                    const body = document.querySelector('#jobDescriptionText')\n                        || document.querySelector('[data-testid=\"vj-job-description-heading\"]')?.nextElementSibling;\n                    return (body?.innerText || '').trim();\n                };\n                const isReady = () => !!readDescription()\n                    || !!document.querySelector('[data-testid=\"error-page\"], [id^=\"cf-\"]')\n                    || window.location.hostname === 'secure.indeed.com'\n                    || /Just a moment|Sign In.*Indeed Accounts/i.test(document.title || '')\n                    || /Page Not Found|not found/i.test(document.querySelector('h1')?.textContent || '');\n                let ready = isReady();\n                for (let i = 0; i < 30; i++) {\n                    if (ready) break;\n                    await new Promise(r => setTimeout(r, 500));\n                    ready = isReady();\n                }"
+          "new": "                const readDescription = () => {\n                    const next = document.querySelector('[data-testid=\"vj-job-description-heading\"]')?.nextElementSibling;\n                    const body = document.querySelector('#jobDescriptionText')\n                        || (next?.matches('[data-testid=\"vj-rcv-flag-sentinel-jobDescriptionTitleSeen\"]')\n                            ? next.parentElement.querySelector(':scope > .simple-job-description-html') : next);\n                    return (body?.innerText || '').trim();\n                };\n                const isReady = () => !!readDescription()\n                    || !!document.querySelector('[data-testid=\"error-page\"], [id^=\"cf-\"]')\n                    || window.location.hostname === 'secure.indeed.com'\n                    || /Just a moment|Sign In.*Indeed Accounts/i.test(document.title || '')\n                    || /Page Not Found|not found/i.test(document.querySelector('h1')?.textContent || '');\n                let ready = isReady();\n                for (let i = 0; i < 30; i++) {\n                    if (ready) break;\n                    await new Promise(r => setTimeout(r, 500));\n                    ready = isReady();\n                }"
         },
         {
           "old": "const title = document.querySelector('h1')?.textContent?.trim() ?? '';",
@@ -79,7 +79,8 @@
       ],
       "previous_patched_sha256": [
         "31d8e4d433d85cdcbff09ea9ea3bbd5b28268648431cc7829f4dc33ecfe34a04",
-        "3b7f830d28d2b80d60cb2970ad7f9cafee204a70426e67351ec3e0e855115a55"
+        "3b7f830d28d2b80d60cb2970ad7f9cafee204a70426e67351ec3e0e855115a55",
+        "c1e116b4e3ac192c4a62af7c68a311000a82f0d34945659da1710efd23bdaa85"
       ]
     },
     {
@@ -307,7 +308,7 @@
     {
       "path": "boss/detail.js",
       "base_sha256": "240ab62655cc14edd0293a352bcce9bb8d5b1d95c88b6d3e2ad2037207ec4153",
-      "patched_sha256": "1162359688f9c4213f2102a3384eaa23493bd42fd09d24bb5f67d052b795788e",
+      "patched_sha256": "b809cbebe5a7f14ab08238590f76f3004ac01819aadd344fed608fab743a9645",
       "replacements": [
         {
           "old": "const element = root.querySelector(selector);",
@@ -327,12 +328,15 @@
         },
         {
           "old": "                return !!document.querySelector('.sign-form, .login-card, [class*=\"login-register\"]');",
-          "new": "                return [...document.querySelectorAll('.sign-form, .login-card, [class*=\"login-register\"]')]\n                    .some(element => element.getClientRects().length\n                        && getComputedStyle(element).visibility !== 'hidden'\n                        && getComputedStyle(element).visibility !== 'collapse');"
+          "new": "                if (document.body?.innerText?.includes('登录查看完整内容')) return true;\n                return [...document.querySelectorAll('.sign-form, .login-card, [class*=\"login-register\"]')]\n                    .some(element => element.getClientRects().length\n                        && getComputedStyle(element).visibility !== 'hidden'\n                        && getComputedStyle(element).visibility !== 'collapse');"
         },
         {
           "old": "const sideFacts = texts('.job-sider p, .job-sider a[href^=\"/i\"]')",
           "new": "const companyBlock = document.querySelector('.job-sider .sider-company');\n    const sideFacts = texts('p, a[href^=\"/i\"]', companyBlock)"
         }
+      ],
+      "previous_patched_sha256": [
+        "1162359688f9c4213f2102a3384eaa23493bd42fd09d24bb5f67d052b795788e"
       ]
     }
   ]

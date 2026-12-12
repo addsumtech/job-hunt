@@ -154,6 +154,9 @@ def _url_ids(url):
     parts = urlsplit(str(url).strip())
     if parts.scheme not in ("http", "https") or not parts.netloc:
         return []
+    # WeChat's /s? links identify articles by the query, never by "s".
+    if parts.hostname == "mp.weixin.qq.com" and parts.path == "/s":
+        return []
     query = parse_qs(parts.query)
     ids = [query[p][0].strip() for p in URL_ID_PARAMS if query.get(p) and query[p][0].strip()]
     segments = [seg for part in parts.path.split("/") if (seg := _PAGE_SUFFIX.sub("", part))]
