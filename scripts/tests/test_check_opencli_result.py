@@ -175,6 +175,14 @@ def test_xiaohongshu_note_field_rows_count_as_one_read():
     assert r["row_count"] == 2
 
 
+@pytest.mark.parametrize("content", [None, "", "  "])
+def test_note_title_without_body_requires_detail_recovery(content):
+    rows = [{"field": "title", "value": "面试准备"}, {"field": "content", "value": content}]
+    r = coc.classify("xiaohongshu", "note", 0, json.dumps(rows), "")
+    assert r["row_count"] == 1 and r["needs_detail_recovery"]
+    assert "note body" in r["remedy"]
+
+
 def test_blank_supplementary_identity_retains_gap_without_an_invented_command():
     r = coc.classify("xiaohongshu", "note", 0,
                      '[{"field":"content","value":"A note without its title"}]', "")

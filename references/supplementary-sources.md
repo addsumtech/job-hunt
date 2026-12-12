@@ -41,6 +41,27 @@ For China-related hiring, use WeChat when recruitment announcements or industry
 context are relevant;
 consider it explicitly during source selection rather than silently omitting it.
 
+### Check what a social result actually contains
+
+Keep the search term, original item, date and the specific evidence read.
+Stop at login, verification or restricted content. A search hit alone is a lead.
+
+- **Xiaohongshu** — Run `search`, then `note` with the exact returned link.
+  Keep signed links private. The field/value rows describe one note. Compare
+  `content` with the visible description and check images separately when they
+  carry the information. A title or engagement counts alone leave the body unread.
+- **Douyin** — `search` returns the creator's caption in `desc`. Match the
+  video ID on the original page and check the relevant footage, speech or
+  subtitles. Record the portion checked. Sampled frames support only what is
+  visible in them. If playback is unavailable, report caption-only coverage.
+- **Toutiao** — OpenCLI 1.8.7 lacks a public keyword and article reader.
+  Record that limitation and use the daily-browser fallback above. Choose
+  资讯 on `so.toutiao.com` (`pd=information`), follow the result's actual
+  title link (`.l-card a.l-card-title`), then verify the final
+  `www.toutiao.com/article/<id>/` and headline. Read the visible `article`
+  body separately from recommendations and comments. Attribute external
+  redirects to their actual publisher. Avoid creator management commands.
+
 ### Read the original WeChat article
 
 Start with the original link when available. Otherwise search public employer,

@@ -484,6 +484,13 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
             f"with an empty `{field}`. {recovery} and report the gap. The rows exist — "
             "never read blank fields as 'this site has no such jobs'."
         )
+    if site == "xiaohongshu" and command == "note" and rows and not result["empty_identity_rows"]:
+        if any(not str(row.get("content") or "").strip() for row in rows):
+            result["needs_detail_recovery"] = True
+            result["remedy"] = (
+                "No readable note body. Inspect the original note and any images "
+                "before reporting a content read. A title alone is only a lead."
+            )
     return result
 
 

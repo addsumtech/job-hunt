@@ -204,18 +204,29 @@
     {
       "path": "nowcoder/search.js",
       "base_sha256": "a28538255b0c8693e746a25f2ab24b04d79d58f898ff0bd8f2eeb644b36969c1",
-      "patched_sha256": "dee09defd05110bdd2b2877e916aea6820d7890c112654427be7a1454b226c15",
+      "patched_sha256": "fa67c24324c8cecec4911191925e72511b84f00f94c5f545e3a6cbf881dd45ee",
       "replacements": [
         {
           "old": "const uuid = moment.uuid || contentData.uuid || '';\n    const id = data.contentId || '';",
           "new": "const uuid = moment.uuid || '';\n    const id = contentData.id || data.contentId || '';"
+        },
+        {
+          "old": "const data = item.data || {};",
+          "new": "const data = item.data || item;"
+        },
+        {
+          "old": "}).filter(r => r.title);",
+          "new": "}).filter(r => r.title && r.id);"
         }
+      ],
+      "previous_patched_sha256": [
+        "dee09defd05110bdd2b2877e916aea6820d7890c112654427be7a1454b226c15"
       ]
     },
     {
       "path": "linkedin/job-detail.js",
       "base_sha256": "8f0cdc3619aeb8b4d74806cf226fb2a5f77c5fd4e1594f3d894f0dd1171dc2b9",
-      "patched_sha256": "15a2f8db8209b212ff578c1c19b63a271b4349a798f7ace86896f37296c516a7",
+      "patched_sha256": "cc3a848b9747981f0a746b44fd45245088424fd1c08cb4270c45b89f6228ec15",
       "replacements": [
         {
           "old": "function buildExtractionScript() {\n  return String.raw`(() => {",
@@ -248,7 +259,18 @@
         {
           "old": "export const __test__ = {\n",
           "new": "export const __test__ = {\n  buildExtractionScript,\n"
+        },
+        {
+          "old": "    const renderedDescription = readRenderedDescription();",
+          "new": "    const resultsPane = location.pathname === '/jobs/search-results/';\n    const renderedDescription = resultsPane ? '' : readRenderedDescription();"
+        },
+        {
+          "old": "    const text = document.body ? document.body.innerText || '' : '';",
+          "new": "    // The newer results layout puts the title in a job link, with the\n    // description in a sibling of the heading's wrapper. Ignore list cards.\n    if (resultsPane && requestedId) {\n      const heading = Array.from(document.querySelectorAll('h2'))\n        .find(h => /^about the job$/i.test(clean(h.innerText)));\n      const section = heading?.parentElement?.parentElement;\n      for (let node = section; node && node !== document.body; node = node.parentElement) {\n        const links = node.querySelectorAll('a[href*=\"/jobs/view/\"]');\n        if (!links.length) continue;\n        if (links.length !== 1 || links[0].pathname.replace(/\\/$/, '') !== '/jobs/view/' + requestedId) break;\n        const employer = node.querySelector('a[href*=\"/company/\"]');\n        const title = clean(links[0].innerText);\n        if (!title || !employer) break;\n        const expand = Array.from(section.querySelectorAll('button, [role=\"button\"]'))\n          .find(el => /^(?:…|\\.{3})?\\s*(?:see |show )?more$/i.test(clean(el.innerText)));\n        if (expand) {\n          expand.click();\n          return { title, description: '' };\n        }\n        const description = section.innerText.replace(/^\\s*About the job\\s*/i, '').trim();\n        const metadata = node.innerText.split(title)[1]?.trim().split('\\n')[0] || '';\n        return { url: location.href, title, company: clean(employer.innerText),\n          company_url: employer.href, location: clean(metadata.split('·')[0]),\n          listed: clean(metadata.match(/\\d+\\s+\\w+\\s+ago/i)?.[0]),\n          applicants: clean(metadata.match(/\\d+\\s+applicants?/i)?.[0]),\n          description: /(?:…|\\.{3})\\s*more$/i.test(description) ? '' : description };\n      }\n      return null;\n    }\n    const text = document.body ? document.body.innerText || '' : '';"
         }
+      ],
+      "previous_patched_sha256": [
+        "15a2f8db8209b212ff578c1c19b63a271b4349a798f7ace86896f37296c516a7"
       ]
     },
     {

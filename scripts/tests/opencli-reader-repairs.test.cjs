@@ -214,6 +214,24 @@ test('Nowcoder preserves HTTP and API refusals without trying another endpoint',
     }
 });
 
+test('Nowcoder post search reads flat and nested records and skips unrelated cards', async () => {
+    const source = patched('nowcoder/search.js', fs.readFileSync(
+        path.join(__dirname, 'fixtures/opencli-1.8.7-nowcoder-search.js.txt'), 'utf8'));
+    const expression = loadAdapter(source).config.pipeline.find(step => step.evaluate).evaluate
+        .replace('${{ args.query | json }}', '"产品经理"').replace('${{ args.type | json }}', '"post"')
+        .replace('${{ args.limit }}', '5');
+    const records = [
+        { momentData: { uuid, title: '产品面经', content: '<em>面试</em>问题' } },
+        { data: { contentData: { id: numericId, title: '长文' } } },
+        { userBrief: { nickname: 'An unrelated card' } },
+    ];
+    const rows = await vm.runInNewContext(expression, {
+        fetch: async () => ({ json: async () => ({ success: true, data: { records } }) }),
+    });
+    assert.deepEqual(Array.from(rows, row => row.id), [uuid, numericId]);
+    assert.equal(rows[0].content, '面试问题');
+});
+
 test('recommendation, experience and search preserve the correct post identity', () => {
     const contentData = { id: numericId, uuid, title: 'Long article' };
     const recommendation = changed('nowcoder/recommend.js', 'item.momentData');
@@ -243,6 +261,43 @@ function extractWithPane(payloads, { paneText = '', href = 'https://www.linkedin
         },
     });
 }
+
+test('LinkedIn search-results expands only the detail for the requested job', () => {
+    const link = { pathname: '/jobs/view/123/', innerText: 'AI Product Manager' };
+    const links = [link];
+    const pane = {
+        querySelectorAll: selector => selector === 'a[href*="/jobs/view/"]' ? links : [],
+        querySelector: () => ({ innerText: 'Acme', href: 'https://www.linkedin.com/company/acme/' }),
+        innerText: 'Acme\nAI Product Manager\nBeijing, China · 2 days ago',
+    };
+    let clicks = 0;
+    const more = { innerText: '… more', click: () => clicks++ };
+    const section = {
+        parentElement: pane, innerText: 'About the job\nFirst line … more',
+        querySelectorAll: selector => selector.includes('button') && !clicks ? [more] : [],
+    };
+    const heading = { innerText: 'About the job', parentElement: { parentElement: section } };
+    const read = () => vm.runInNewContext(linkedin().tests.buildExtractionScript('123'), {
+        URL, location: new URL('https://www.linkedin.com/jobs/search-results/?currentJobId=123'),
+        document: { body: {}, querySelector: () => null,
+            querySelectorAll: selector => selector === 'h2' ? [heading] : [] },
+    });
+    links.push({ pathname: '/jobs/view/456/' });
+    assert.equal(read(), null);
+    links.shift();
+    assert.equal(read(), null);
+    assert.equal(clicks, 0);
+    links[0] = link;
+    assert.equal(read().description, '');
+    assert.equal(clicks, 1);
+    assert.equal(read().description, '');
+    section.innerText = 'About the job\nFirst line\nBonus qualifications';
+    const row = read();
+    assert.equal(row.title, link.innerText);
+    assert.equal(row.company, 'Acme');
+    assert.equal(row.location, 'Beijing, China');
+    assert.equal(row.description, 'First line\nBonus qualifications');
+});
 
 test('a stale detail pane cannot supply the requested job description', () => {
     // The requested job's top card is present but its description has not loaded.
