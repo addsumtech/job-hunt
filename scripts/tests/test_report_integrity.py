@@ -186,3 +186,11 @@ def test_two_row_table_does_not_split_when_it_fits_on_a_fresh_page(tmp_path):
 @pytest.mark.parametrize("text", ["分母可以逐条审计", "本 skill 不给出面试估计", "The denominator can be audited row by row."])
 def test_internal_assessment_narration_is_kept_out_of_client_reports(text):
     assert deliver.report_audience_findings(text)
+
+
+def test_inline_resume_audit_is_not_part_of_the_reviewers_advice():
+    critique = "用人经理希望了解你在经营看板迭代中的具体职责。"
+    audit = "修订后版式、申诉溯源、篇幅和渲染一致性都复核通过。"
+    assert deliver.report_audience_findings("## 材料评审\n\n" + audit + critique)
+    assert not deliver.report_audience_findings(
+        critique + "岗位涉及页面排版及跨端渲染一致性测试，请准备一个复核通过的案例。")

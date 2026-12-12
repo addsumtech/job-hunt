@@ -128,6 +128,12 @@ def report_audience_findings(source: str) -> list[str]:
     folded = re.sub(r"(?<=[^\x00-\x7f]) (?=[^\x00-\x7f])", "", folded)
     findings = [f"REPORT_INTERNAL_NARRATION: {marker!r}; move test-process notes to the private audit and write advice for the client"
                 for marker in markers if marker in folded]
+    # A checklist can also be embedded in the middle of a review paragraph.
+    # Require a completed audit, not a job requirement about rendering quality.
+    if re.search(r"(?:版式|排版)[^。！？；]{0,32}(?:溯源|篇幅|分页)[^。！？；]{0,20}"
+                 r"渲染一致性(?:均已?|都已?|已)?(?:复核|检查|校验)通过", folded):
+        findings.append("REPORT_INTERNAL_NARRATION: move the inline rendering checklist "
+                        "to the private layout review; retain the candidate advice")
     sections = re.split(r"(?m)^ {0,3}#{1,6}[ \t]+", source.casefold())
     for section in sections[1:]:
         heading, _, body = section.partition("\n")
