@@ -14,6 +14,7 @@ shortlist that the normal invocation verifies.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import pathlib
 import re
@@ -168,12 +169,75 @@ def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
     return bool(url and (url in source_text or url in haystack))
 
 
+_CLOSED = re.compile(
+    r"(?:^|[。.!！：:|\n])\s*(?:(?:本|该)?(?:职位|岗位|招聘)(?:已|已经)(?:停止招聘|结束|关闭|下线|过期|停招)"
+    r"|(?:this (?:job|position|vacancy) is )?no longer accepting applications\b"
+    r"|(?:this (?:job|position|vacancy) (?:has expired|is (?:now )?closed)|applications (?:are )?closed)\b)", re.I)
+_PAY_FIRST = re.compile(
+    r"(?:^|[。.!！：:|\n])\s*(?:(?:应聘者|求职者|候选人)?(?:入职|面试|报名|上岗)前"
+    r"(?:需要|必须|须|需|请)?先?(?:支付|交纳|缴纳|交|转账)\s*(?:\d+(?:\.\d+)?\s*元)?"
+    r"(?:保证金|押金|报名费|培训费|手续费)"
+    r"|(?:applicants|candidates|you) (?:must|are required to) pay (?:an? )?"
+    r"(?:training fee|application fee|upfront fee|security deposit)\b)", re.I)
+
+
+def _posting_findings(row, sources, brief, recommend):
+    """Inspect the listing itself, even if the chosen quotes omit its closing notice."""
+    def day(value):
+        try:
+            return dt.date.fromisoformat(str(value)[:10])
+        except ValueError:
+            return None
+
+    as_of = day(row.get("retrieved_at"))
+    max_age = brief.get("max_age_days")
+    text = [str(row.get("raw_text") or "")]
+    closed = stale = False
+    for source in sources:
+        try:
+            data = json.loads(source)
+        except ValueError:
+            text.append(source)
+            continue
+        entries = data.get("rows", [data]) if isinstance(data, dict) else data
+        if not isinstance(entries, list):
+            continue
+        for item in entries:
+            if not isinstance(item, dict):
+                continue
+            # A shared capture can contain other openings and related-job panels.
+            if len(entries) > 1 and not _record_mentions_row({}, row, json.dumps(item, ensure_ascii=False)):
+                continue
+            text.extend(str(item.get(k) or "") for k in ("title", "description", "status", "text", "body"))
+            deadline = day(item.get("validThrough") or item.get("applicationDeadline") or item.get("closingDate"))
+            posted = day(item.get("datePosted") or item.get("issueDate") or item.get("posted_at"))
+            if str(item.get("status")).casefold() in ("closed", "expired", "已停招", "已下线"):
+                closed = True
+            if as_of and deadline and deadline < as_of:
+                closed = True
+            if as_of and posted and type(max_age) is int and max_age > 0 and (as_of - posted).days > max_age:
+                stale = True
+    body = "\n".join(text)
+    label = row.get("id")
+    findings = []
+    if closed or _CLOSED.search(body):
+        findings.append(f"POSTING_CLOSED: {label!r} has a closure notice or a past deadline. "
+                        "Exclude it and keep the source in the research record.")
+    if _PAY_FIRST.search(body):
+        findings.append(f"UPFRONT_PAYMENT: {label!r} asks applicants to pay. "
+                        "Withhold the lead and check the employer's original wording.")
+    if recommend and stale:
+        findings.append(f"POSTING_TOO_OLD: {label!r} exceeds max_age_days. Keep it under review.")
+    return findings
+
+
 class EvidenceContext:
     def __init__(self, workspace: pathlib.Path, profile: dict, detail_files: dict[str, list[dict]]):
         self.workspace = workspace
         self.profile = profile
         self.detail_files = detail_files
         self.sources: dict[str, str] = {}
+        self.row_details: dict[str, set[str]] = {}
         self.read_files: set[str] = set()
 
     def capture(self, name: object) -> tuple[str | None, str | None]:
@@ -238,6 +302,8 @@ def _check_job_evidence(evidence: object, text: object | None, context: Evidence
         elif not any(_record_mentions_row(record, row, source) for record in records):
             findings.append(f"JOB_EVIDENCE_WRONG_ROW: {label} cites {relative!r}, but its "
                             "detail retrieval cannot be tied to this listing")
+        else:
+            context.row_details.setdefault(row["id"], set()).add(relative)
         if not isinstance(quote, str) or len(_normalise(quote)) < 2:
             findings.append(f"JOB_EVIDENCE_QUOTE_INVALID: {label} job_evidence[{index}] "
                             "needs a non-trivial quote")
@@ -489,7 +555,12 @@ def check(workspace: pathlib.Path, match_document: dict, profile: dict, shortlis
                 findings.extend(_check_requirement(requirement, context, row, seen, index))
             findings.extend(_check_alignment(match.get("alignment"), context, row))
 
+        sources = (context.sources[name] for name in context.row_details.get(identifier, ()))
+        findings.extend(_posting_findings(row, sources, brief, recommendation == "recommend"))
         if recommendation == "recommend":
+            if row.get("verification") != "fresh_verified":
+                findings.append(f"RECOMMENDATION_NOT_READY: {identifier!r} fresh_verification_required. "
+                                "Keep the lead under review until its current posting is verified.")
             for reason in matching.recommendation_failures(row, match):
                 findings.append(f"RECOMMENDATION_NOT_READY: {identifier!r} {reason}; keep it as "
                                 "a review candidate or correct the evidence mapping")

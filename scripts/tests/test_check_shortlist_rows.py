@@ -567,3 +567,21 @@ def test_denying_the_absence_claim_is_not_making_it(line):
 ])
 def test_an_asserted_empty_result_still_fires(line):
     assert cs.absence_claims(line), line
+
+
+def test_reposts_do_not_inflate_the_count_or_merge_distinct_openings(tmp_path):
+    workspace = fx.build_workspace(tmp_path)
+    first = fx.load_shortlist(workspace)["rows"][0]
+    captures = cs.load_raw_texts(workspace)
+
+    def repeated(**changes):
+        second = dict(first, source_site="other", source_id="repost", id="other-repost")
+        second.update(changes)
+        return any(f.startswith("DUPLICATE_POSTING:") for f in
+                   cs.check_rows({"rows": [first, second]}, captures))
+
+    assert repeated(url=first["url"] + "?utm_source=network&trackingId=179")
+    assert not repeated(url=first["url"] + "?jobId=123")
+    assert not repeated(url=first["url"] + "#/jobs/abc")
+    assert not repeated(title="Another role on the same campus page")
+    assert not repeated(location="上海")

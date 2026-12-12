@@ -648,8 +648,16 @@ nowhere else; `check_shortlist.py` requires all seventeen fields.
 - `verification`: `fresh_verified` only when a detail call in **this** session
   returned the posting; `collected_unverified` for a card; `stale_possible` when the
   source's own posting date is older than `brief.max_age_days`.
-- De-duplicate across platforms on company + normalised title + location; keep the
-  row with the higher `quality`.
+- Compare company, normalised title and location across platforms. Keep the
+  better source for a repost and record the duplicate. Preserve distinct
+  requisitions, cities and openings on shared pages. Reuse a current, complete
+  read of the same posting in this round. Tracking tags do not justify another
+  fetch. A new requisition or changed terms need a fresh check.
+- Check the actual detail for closure, the application deadline and explicit
+  demands for advance payment. Record `closed` or `upfront_payment` with the
+  original wording in private, and exclude the posting. A site's anti-fraud
+  reminder is not a fee demand. Describe observed facts without accusing an
+  employer. Keep older or unverified openings under review until reconfirmed.
 
 **`check_shortlist.py` anchors each row to its capture.** `raw_text` is the card text
 **copied** — not summarised or translated — and most of it must be found in
@@ -677,7 +685,7 @@ The shared verdict vocabulary remains:
 
 `strong_apply` · `worth_applying` · `stretch` · `likely_screen_out` · `blocked`
 
-Promote a row to `worth_applying` or `strong_apply` only after its complete detail
+Promote a `fresh_verified` row to `worth_applying` or `strong_apply` only after its complete detail
 was fetched and its requirements were mapped to the frozen CV as described in
 `references/candidate-matching.md`. The gate enforces these practical conditions:
 

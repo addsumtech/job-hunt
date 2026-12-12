@@ -786,3 +786,21 @@ def test_failed_redirected_detail_is_bound_to_its_requested_lead(tmp_path, same_
     (ws / 'report.md').write_text(reason)
     findings = gate.inspect(ws)
     assert findings == [] if same_lead else 'does not identify this blocked lead' in ' '.join(findings)
+
+
+@pytest.mark.parametrize("reason,notice", [
+    ("closed", "No longer accepting applications"),
+    ("upfront_payment", "Applicants must pay a training fee before starting."),
+])
+def test_unusable_posting_stays_in_research_only(tmp_path, reason, notice):
+    ws, data = build(tmp_path)
+    url = "https://example.test/jobs/analyst-1001"
+    ref = capture(ws, [{"title": "IB Analyst", "description": notice, "url": url + "?utm_source=jobs"}])
+    close(ws, data, ref)
+    data["leads"] = [{"site": "employer", "source_id": "analyst-1001", "status": "excluded",
+                      "reason_code": reason, "reason": notice, "evidence": {**ref, "quote": notice}}]
+    save(ws, data)
+    (ws / "report.md").write_text("[Other employer](https://other.test/jobs/analyst-1001)")
+    assert gate.inspect(ws) == []
+    (ws / "report.md").write_text(f"[Apply here]({url})")
+    assert "excluded posting" in gate.inspect(ws)[0]

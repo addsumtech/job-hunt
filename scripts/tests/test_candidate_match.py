@@ -379,3 +379,41 @@ def test_read_descriptions_do_not_consume_the_cv_mapping_cap(tmp_path):
         document["rows"].append(m)
     findings, _ = gate.check(workspace, document, profile, shortlist, brief, verify_rendered=False)
     assert findings == []
+
+
+@pytest.mark.parametrize('verification', ['stale_possible', 'collected_unverified'])
+def test_even_a_well_matched_job_needs_fresh_verification(tmp_path, capsys, verification):
+    workspace = fx.build_workspace(tmp_path)
+    shortlist = fx.load_shortlist(workspace)
+    shortlist["rows"][0]["verification"] = verification
+    fx.save_shortlist(workspace, shortlist)
+    code, captured = run(workspace, capsys)
+    assert code == 1 and "fresh_verification_required" in captured.out
+
+
+@pytest.mark.parametrize("change,code", [
+    ({"description_suffix": "该职位已停止招聘。"}, "POSTING_CLOSED"),
+    ({"description_suffix": "No longer accepting applications."}, "POSTING_CLOSED"),
+    ({"validThrough": "2026-08-08"}, "POSTING_CLOSED"),
+    ({"datePosted": "2026-05-01"}, "POSTING_TOO_OLD"),
+    ({"description_suffix": "入职前需先缴纳500元保证金。"}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "Applicants must pay a training fee before starting."}, "UPFRONT_PAYMENT"),
+    ({"description_suffix": "本岗位不收取费用。请警惕要求预付押金的骗局。"}, None),
+    ({"description_suffix": "Applicants never pay a fee. Experience with deposit accounts."}, None),
+    ({"validThrough": "2026-08-09", "datePosted": "2026-07-10"}, None),
+    ({"relatedJobs": [{"status": "closed", "description": "入职前需先缴纳500元保证金。"}]}, None),
+])
+def test_posting_checks_use_the_actual_detail_even_when_not_quoted(tmp_path, capsys, change, code):
+    workspace = fx.build_workspace(tmp_path)
+    path = workspace / "raw/51job-detail-173199597.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if "description_suffix" in change:
+        data[0]["description"] += change["description_suffix"]
+    else:
+        data[0].update(change)
+    path.write_text(json.dumps(data, ensure_ascii=True), encoding="utf-8")
+    result, captured = run(workspace, capsys)
+    if code:
+        assert result == 1 and captured.out.count(code) == 1, captured.out
+    else:
+        assert result == 0, captured.out

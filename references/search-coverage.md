@@ -160,13 +160,16 @@ leads:
       quote: COPY_THE_REQUIREMENT_FROM_THIS_LEAD
 ```
 
-Allowed exclusion codes: `wrong_year`, `closed`, `wrong_location`, `wrong_role`,
+Allowed exclusion codes: `wrong_year`, `closed`, `upfront_payment`, `wrong_location`, `wrong_role`,
 `wrong_level`, `eligibility`, `duplicate`, `not_a_posting` (an article, news item
 or company page returned by the search, e.g. a WeChat industry commentary) and
 `not_selected` (a relevant posting left out of the detailed selection). A
 `not_selected` lead must stay visible to the client: list its posting link in
 `report.md`, for example under other relevant roles not yet read in full. Never
-use another code for a relevant posting merely to shorten the report. Quotes must
+use another code for a relevant posting merely to shorten the report. Keep a
+closed role or explicit demand for payment before applying or starting out of
+the client directory, including its link. Quote the notice or demand from that
+posting in private. A warning against fees is not a request for payment. Quotes must
 belong to the specified lead, not another row in the same file. Blocked leads require the same captured
 failure and report visibility as blocked checks. When a catalog title identity
 resolves to a different detail id, use `status: retained` and `row_id` of a selected

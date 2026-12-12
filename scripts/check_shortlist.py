@@ -36,7 +36,7 @@ import json
 import pathlib
 import re
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlsplit
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
@@ -394,6 +394,19 @@ def _check_provenance(label, row, site, raw_texts):
     return findings
 
 
+def posting_url_key(value):
+    """Only discard known tracking tags. Queries and fragments can identify jobs."""
+    try:
+        url = urlsplit(str(value or "").strip())
+    except ValueError:
+        return None
+    if not url.netloc:
+        return None
+    query = tuple(sorted((k, v) for k, v in parse_qsl(url.query, keep_blank_values=True)
+                         if not k.lower().startswith("utm_") and k.lower() not in ("trackingid", "gclid")))
+    return url.netloc.lower(), url.path, query, url.fragment
+
+
 def check_rows(shortlist, raw_texts):
     findings = []
     for index, row in enumerate(shortlist.get("rows") or []):
@@ -460,6 +473,7 @@ def check_rows(shortlist, raw_texts):
     # conservation is decorative: the source report can honestly say "2 rows
     # returned" while the shortlist below it lists the same posting three times.
     seen = {}
+    postings = {}
     for index, row in enumerate(shortlist.get("rows") or []):
         if not isinstance(row, dict):
             continue
@@ -474,6 +488,14 @@ def check_rows(shortlist, raw_texts):
                 "retrieved row became two shortlist rows")
         else:
             seen[key] = index
+            link = posting_url_key(row.get("url"))
+            if link is not None:
+                role = tuple(" ".join(str(row.get(k) or "").casefold().split())
+                             for k in ("company", "title", "location"))
+                prior = postings.setdefault((link, role), index)
+                if prior != index:
+                    findings.append(f"DUPLICATE_POSTING: row {index} repeats the role and direct link "
+                                    f"from row {prior}. Keep the better source once.")
     return findings
 
 

@@ -21,14 +21,14 @@ import journal
 import browser_budget
 from check_candidate_match import _quote_in_capture, _safe_path
 from check_opencli_result import IDENTITY_FIELD
-from check_shortlist import _contains_source_id
+from check_shortlist import _contains_source_id, posting_url_key
 from record_browser_capture import read_retrieval_calls, validate_record, STOP_CLASSES
 from search_capture import ACTION as SEARCH_ACTION, validate_record as validate_search
 
 FILE = "search-coverage.yaml"
 ACTION = "search_plan"
 EXCLUSIONS = {"wrong_year", "closed", "wrong_location", "wrong_role", "wrong_level",
-              "eligibility", "duplicate", "not_a_posting", "not_selected"}
+              "eligibility", "duplicate", "not_a_posting", "not_selected", "upfront_payment"}
 # Adapter rows name the posting in different fields: boss uses `name`, and
 # indeed returns rows whose `title` is present but empty (discovery-sources.md).
 TITLE_KEYS = ("title", "jobName", "job_name")
@@ -410,8 +410,10 @@ def _inspect(workspace):
             for spelling in _lead_ids(row):
                 spellings.setdefault((key[0], spelling), key)
     report_ids = set()
+    report_links = set()
     for url in _URL.findall(report):
         report_ids.update([url, *_url_ids(url)])
+        report_links.add(posting_url_key(url))
     seen = set()
     for item in dispositions:
         named = str(item.get("source_id")).strip()
@@ -447,6 +449,15 @@ def _inspect(workspace):
                     raise ValueError("exclusion quote must belong to this observed lead")
                 if not _contains_source_id(key[1], text):
                     raise ValueError("exclusion capture must identify this lead")
+                if item["reason_code"] in ("closed", "upfront_payment"):
+                    for _, title, row in observed[key]:
+                        link = posting_url_key(row.get("url"))
+                        if link and link in report_links:
+                            # A campus bulletin may list several distinct openings.
+                            shared = any(posting_url_key(r.get("url")) == link and r.get("title") != title
+                                         for rows in retained.values() for r in rows)
+                            if not shared:
+                                raise ValueError(f"excluded posting {key[0]}/{key[1]} is linked in report.md")
                 # Visible means its posting link (any spelling of its id, so a
                 # tracking query does not matter) or, lacking a URL, its title.
                 if item["reason_code"] == "not_selected" and not any(
