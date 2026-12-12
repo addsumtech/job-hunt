@@ -175,11 +175,7 @@ original link and distinguish a verified role from an unread lead.
 For discovery, use the prescribed OpenCLI-first path in `modes/discover.md` and
 read [references/supplementary-sources.md](references/supplementary-sources.md)
 before choosing sources. China discovery includes its targeted WeChat coverage.
-Use known original articles and public recruitment notices first. When a
-relevant WeChat lead is still missing, run a targeted Sogou WeChat search
-through OpenCLI without waiting for the user to ask for Sogou. On verification,
-leave the tab in the background, notify the user immediately and resume the
-unfinished read after they confirm.
+For missing WeChat leads, fall back to Sogou via OpenCLI `weixin search`.
 Public research supplements posting evidence; it does not replace it. Reuse the
 authorized CDP connection to the user's daily browser and existing login profile;
 use a separate browser only on explicit request. Never use browser extensions,
