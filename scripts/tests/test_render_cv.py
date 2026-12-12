@@ -64,6 +64,21 @@ def test_render_docx_creates_readable_file(sample_profile_path, tmp_path):
     assert "MSc CS" in text
 
 
+@pytest.mark.parametrize("language", ["en", "zh"])
+def test_editable_word_examples_match_current_resume_output(language, tmp_path):
+    """A downloaded example must show the same dates and type as a fresh CV."""
+    from docx import Document
+
+    sample = pathlib.Path(__file__).resolve().parents[2] / "assets" / "word-resume" / language
+    output = tmp_path / "resume.docx"
+    render_cv.render_docx(render_cv.load_profile(sample.with_suffix(".yaml")), output)
+    example, rendered = Document(sample.with_suffix(".docx")), Document(output)
+    for name in ("Normal", "Title", "Heading 1", "List Bullet"):
+        assert (dict(example.styles[name].element.rPr.rFonts.attrib)
+                == dict(rendered.styles[name].element.rPr.rFonts.attrib)), name
+    assert [p.text for p in example.paragraphs] == [p.text for p in rendered.paragraphs]
+
+
 @pytest.mark.parametrize("main_font", [None, "Arial"])
 def test_english_docx_names_and_headings_cannot_be_overridden_by_theme_fonts(
         sample_profile_path, tmp_path, main_font):
