@@ -165,20 +165,56 @@ def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
     url = str(row.get("url") or "").strip().rstrip("/")
     haystack = "\n".join(str(record.get(field) or "") for field in
                           ("command_line", "url", "stdout_file", "snapshot_file", "rows_file"))
-    if source_id and (source_id in source_text or source_id in haystack):
-        return True
-    return bool(url and (url in source_text or url in haystack))
+    # Plain text and file names must not match a longer posting id by prefix.
+    for value in (source_id, url):
+        if value:
+            token = re.compile(r"(?<![a-zA-Z0-9])" + re.escape(value) + r"(?![a-zA-Z0-9])")
+            if token.search(haystack) or token.search(source_text):
+                return True
+    return False
+
+
+def _posting_entries(data, row):
+    """Keep a sibling's status and requirements out of the selected posting."""
+    from check_search_coverage import _directory_key, _lead_ids
+
+    entries = data.get("rows", [data]) if isinstance(data, dict) else data
+    if not isinstance(entries, list):
+        return []
+    source_id = str(row.get("source_id") or "").strip()
+    url_key = _directory_key(row.get("url"))
+    selected = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        ids = _lead_ids(entry)
+        # A numeric job id from the adapter takes precedence over a stale
+        # request link. A URL alone can still identify a LinkedIn detail.
+        job_id = str(entry.get("jobId") or entry.get("job_id") or "").strip()
+        if job_id.isdecimal() and source_id.isdecimal() and job_id != source_id:
+            continue
+        # A browser snapshot may have redirected. Its requested URL and
+        # journaled retrieval still identify the single captured page.
+        single_page = len(entries) == 1 and ("requested_url" in entry or not ids)
+        if single_page or source_id in ids or (url_key and url_key == _directory_key(entry.get("url"))):
+            selected.append({k: _RELATED.split(v, maxsplit=1)[0] if isinstance(v, str) else v
+                             for k, v in entry.items()
+                             if k not in ("relatedJobs", "similarJobs", "recommendedJobs")})
+    return selected
 
 
 _RELATED = re.compile(
     r"^\s*(?:相关推荐|猜你喜欢|相似职位|相似岗位|推荐职位|其他岗位|类似职位|"
     r"similar jobs|related jobs|more jobs|people also viewed)\s*[:：]?\s*$", re.I | re.M)
 _CLOSED = re.compile(
-    r"(?:^|[。.!！：:|\n])\s*(?:(?:本|该)?(?:职位|岗位|招聘|简历投递|报名)(?:已|已经)"
+    r"(?:^|[。.!！：:|\n])\s*(?:(?:本|该|此)?(?:职位|岗位|招聘|简历投递|报名)(?:已|已经)"
     r"(?:停止招聘|停止投递|结束|关闭|下线|过期|停招|截止)"
+    r"|(?:(?:本|该|此)?(?:职位|岗位))?(?:已经|已)?(?:招满|停止接收简历|不再接受申请)(?=$|[。！.!，,；;|\s])"
     r"|(?:we are |this (?:job|position|vacancy) is )?no longer accepting applications\b"
+    r"|this (?:job|position|vacancy) is no longer available(?=$|[.!|\n])"
     r"|(?:this (?:job|position|vacancy) (?:has expired|has been filled|is (?:now )?closed)"
-    r"|applications (?:(?:are|have) )?closed)\b)", re.I)
+    r"|applications (?:(?:are|have) )?closed"
+    r"(?![^\n.!|]*\bfor (?:a |an )?(?:separate|another|other|different)\b))\b)", re.I | re.M)
 _DATE = r"\s*[:：]?\s*(\d{4})\s*[-/年.]\s*(\d{1,2})\s*[-/月.]\s*(\d{1,2})(?!\d)"
 _DEADLINE = re.compile(
     r"(?:^|[。!！；;|\n])\s*(?:(?:本次|本岗位|本职位)?(?:报名|简历投递|投递|申请|招聘)?"
@@ -248,15 +284,7 @@ def _posting_findings(row, sources, brief, recommend):
         except ValueError:
             text.append(source)
             continue
-        entries = data.get("rows", [data]) if isinstance(data, dict) else data
-        if not isinstance(entries, list):
-            continue
-        for item in entries:
-            if not isinstance(item, dict):
-                continue
-            # A shared capture can contain other openings and related-job panels.
-            if len(entries) > 1 and not _record_mentions_row({}, row, json.dumps(item, ensure_ascii=False)):
-                continue
+        for item in _posting_entries(data, row):
             text.extend(str(item.get(k) or "") for k in (
                 "title", "description", "status", "text", "body", "raw_text", "listed", "posted", "posted_at"))
             deadline = day(item.get("validThrough") or item.get("applicationDeadline") or item.get("closingDate"))
@@ -381,11 +409,19 @@ def _check_job_evidence(evidence: object, text: object | None, context: Evidence
         if not records:
             findings.append(f"JOB_EVIDENCE_NOT_DETAIL: {label} cites {relative!r}, which is "
                             "not a successful journaled detail capture")
-        elif not any(_record_mentions_row(record, row, source) for record in records):
+            continue
+        try:
+            entries = _posting_entries(json.loads(source), row)
+        except ValueError:
+            source = _RELATED.split(source, maxsplit=1)[0]
+        else:
+            source = json.dumps(entries, ensure_ascii=False) if entries else ""
+        if not source or not any(record.get("site") == row.get("source_site")
+                                 and _record_mentions_row(record, row, source) for record in records):
             findings.append(f"JOB_EVIDENCE_WRONG_ROW: {label} cites {relative!r}, but its "
                             "detail retrieval cannot be tied to this listing")
-        else:
-            context.row_details.setdefault(row["id"], set()).add(relative)
+            continue
+        context.row_details.setdefault(row["id"], set()).add(relative)
         if not isinstance(quote, str) or len(_normalise(quote)) < 2:
             findings.append(f"JOB_EVIDENCE_QUOTE_INVALID: {label} job_evidence[{index}] "
                             "needs a non-trivial quote")

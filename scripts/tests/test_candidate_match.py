@@ -407,6 +407,16 @@ def test_even_a_well_matched_job_needs_fresh_verification(tmp_path, capsys, veri
     ({"description_suffix": "\nApplication deadline: 2026-08-08"}, "POSTING_CLOSED"),
     ({"description_suffix": "\nWe are no longer accepting applications for this position."},
      "POSTING_CLOSED"),
+    ({"status": "该职位已招满"}, "POSTING_CLOSED"),
+    ({"text": "本岗位已停止接收简历。"}, "POSTING_CLOSED"),
+    ({"text": "此职位已不再接受申请。"}, "POSTING_CLOSED"),
+    ({"status": "This job is no longer available."}, "POSTING_CLOSED"),
+    ({"text": "不再接受申请"}, "POSTING_CLOSED"),
+    ({"text": "该职位已招满后才会关闭系统。"}, None),
+    ({"text": "Applications closed last year for a separate programme."}, None),
+    ({"text": "Applications closed for this position."}, "POSTING_CLOSED"),
+    ({"text": "Applications closed last week."}, "POSTING_CLOSED"),
+    ({"text": "This job is no longer available to applicants outside the UK."}, None),
     ({"description_suffix": "\n通过面试后须缴纳培训费500元，缴清后方可入职。"}, "UPFRONT_PAYMENT"),
     ({"description_suffix": "\n报名需交 200 元资料费，录取后退还。"}, "UPFRONT_PAYMENT"),
     ({"description_suffix": "\n须先缴纳服装押金，方可上岗。"}, "UPFRONT_PAYMENT"),
@@ -469,6 +479,70 @@ def test_future_deadline_and_related_job_must_not_change_primary_listing():
     assert gate._posting_findings(row, [], {}, True) == []
     row["raw_text"] = "报名截止日期为2026年12月11日。\n相关推荐\n入职前请先交培训费。"
     assert [s.partition(":")[0] for s in gate._posting_findings(row, [], {}, False)] == ["POSTING_CLOSED"]
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_shared_details_keep_status_and_quotes_on_their_own_posting(tmp_path, capsys, wrapped):
+    workspace = fx.build_workspace(tmp_path)
+    path = workspace / "raw/51job-detail-173199597.json"
+    primary = json.loads(path.read_text(encoding="utf-8"))[0]
+    sibling = {"jobId": "1731995970", "title": primary["title"], "status": "closed",
+               "description": "入职前请先缴纳押金。"}
+    related = {"jobId": "173199598", "title": "其他岗位",
+               "description": "其他岗位请查看 173199597", "issueDate": "2020-01-01"}
+    rows = [sibling, primary, related]
+
+    def check():
+        path.write_text(json.dumps({"rows": rows} if wrapped else rows), encoding="utf-8")
+        return run(workspace, capsys)
+
+    code, captured = check()
+    assert code == 0, captured.out
+    # Moving the same requirement to another listing must break the citation.
+    primary["description"] = primary["description"].replace("熟悉 Python/C++", "")
+    sibling["description"] += "熟悉 Python/C++"
+    code, captured = check()
+    assert code == 1 and "JOB_EVIDENCE_QUOTE_MISSING" in captured.out
+    assert "POSTING_CLOSED" not in captured.out
+    primary["status"] = "closed"
+    assert "POSTING_CLOSED" in check()[1].out
+
+
+@pytest.mark.parametrize("old_link", [False, True])
+def test_detail_id_takes_precedence_over_requested_filename(tmp_path, capsys, old_link):
+    workspace = fx.build_workspace(tmp_path)
+    path = workspace / "raw/51job-detail-173199597.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    rows[0]["jobId"] = "1731995970"
+    if not old_link:
+        rows[0]["url"] = "https://jobs.51job.com/haining/1731995970.html"
+    path.write_text(json.dumps(rows), encoding="utf-8")
+    code, captured = run(workspace, capsys)
+    assert code == 1 and "JOB_EVIDENCE_WRONG_ROW" in captured.out
+
+
+@pytest.mark.parametrize("kind", ["relatedJobs", "browser_text", "plain_text"])
+def test_detail_quote_cannot_come_from_related_jobs(tmp_path, capsys, kind):
+    workspace = fx.build_workspace(tmp_path)
+    path = workspace / "raw/51job-detail-173199597.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))
+    description = rows[0].pop("description")
+    text = rows[0]["title"] + "\n本职位不要求编程经验。\n相似职位\n" + description
+    if kind == "relatedJobs":
+        rows[0]["relatedJobs"] = [{"jobId": "173199598", "description": description}]
+    else:
+        rows[0]["text"] = text
+    path.write_text(text if kind == "plain_text" else json.dumps(rows), encoding="utf-8")
+    code, captured = run(workspace, capsys)
+    assert code == 1 and "JOB_EVIDENCE_QUOTE_MISSING" in captured.out
+    assert "熟悉 Python/C++" in captured.out
+
+
+def test_unstructured_detail_requires_a_complete_posting_identifier():
+    row = {"source_id": "173199597", "url": "https://example.org/jobs/173199597"}
+    call = {"stdout_file": "raw/detail-1731995970.txt"}
+    assert not gate._record_mentions_row(call, row, "https://example.org/jobs/1731995970")
+    assert gate._record_mentions_row(call, row, "https://example.org/jobs/173199597?from=search")
 
 
 @pytest.mark.parametrize("filename,field,value,expected", [
