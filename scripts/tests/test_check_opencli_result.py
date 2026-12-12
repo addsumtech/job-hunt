@@ -33,6 +33,32 @@ def test_weixin_download_checks_export_status_even_on_exit_zero(status, saved, e
     assert result["empty_result"] is False
 
 
+@pytest.mark.parametrize("body,expected", [
+    ("![图片](https://example.com/a.jpg)\n\n![图片](b.jpg)", "images_only"),
+    ("![图片](a.jpg)\n\n供稿：人资部\n\n责编：小王", "images_only"),
+    ("\u200b\n", "transport"),
+    (None, "transport"),
+    ("面试将于下周开始。\n\n![图片](a.jpg)", "text_and_images"),
+    ("报名截至月底。", "text"),
+])
+def test_weixin_record_checks_saved_body_before_reporting_text(tmp_path, body, expected):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    md = raw / "article.md"
+    if body is not None:
+        md.write_text("# 校招\n> 公众号: 示例\n\n---\n\n" + body, encoding="utf-8")
+    out = raw / "weixin-1.json"
+    out.write_text(json.dumps([{"title": "校招", "status": "success", "saved": str(md)}]))
+    rc = coc.main(["--workspace", str(tmp_path), "--site", "weixin", "--command", "download",
+                   "--exit-code", "0", "--stdout-file", str(out)])
+    record = coc.read_adapter_calls(tmp_path)[0]
+    assert record.get("article_content", record["classification"]) == expected
+    if expected in ("images_only", "transport"):
+        assert rc == 1 and record["row_count"] == 0 and record["needs_detail_recovery"]
+    else:
+        assert rc == 0 and record["row_count"] == 1
+
+
 def test_weixin_article_download_and_search_have_separate_success_criteria():
     rows = json.dumps([{"title": "招聘", "url": "https://mp.weixin.qq.com/s/example"}])
     assert coc.classify("weixin", "search", 0, rows, "")["classification"] == "ok"

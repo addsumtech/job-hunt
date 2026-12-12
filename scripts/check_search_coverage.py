@@ -72,6 +72,10 @@ def _plan(value):
                 or len({x["id"] for x in items}) != len(items)):
             raise ValueError(f"plan.{key} requires distinct ids and labels")
     for source in value["sources"]:
+        if source.get("site") == "weixin" and source.get("method") == "article":
+            if not any(s.get("method") in ("search", "catalog") for s in value["sources"]):
+                raise ValueError("supplementary WeChat articles require a separate search or catalog")
+            continue
         if not _nonempty(source.get("site")) or source.get("method") not in {"search", "catalog"}:
             raise ValueError("each source requires site and method search/catalog")
     if len({s["site"] for s in value["sources"]}) != len(value["sources"]):
@@ -253,6 +257,9 @@ def _inspect(workspace):
             site = call.get("site")
             if site not in sources:
                 raise ValueError(f"unplanned source: {site}")
+            if sources[site]["method"] == "article" and (
+                    call.get("action") != "adapter_call" or call.get("command") != "download"):
+                raise ValueError("supplementary WeChat reads must be article downloads")
             registered = next(e for e in entries if sources[site] in e["plan"]["sources"])
             if _stamp(call.get("retrieved_at") or call.get("ts")) < _stamp(registered["ts"]):
                 raise ValueError(f"source {site} was read before plan registration")
@@ -310,7 +317,10 @@ def _inspect(workspace):
             raise ValueError("blocked coverage requires a captured access failure")
 
     checks = data.get("checks", [])
-    expected = {(s["id"], d["id"]) for s in plan["sources"] for d in plan["directions"]}
+    # Linked articles supplement a search. They neither require nor satisfy a
+    # keyword search, even when the referring page came from a different site.
+    expected = {(s["id"], d["id"]) for s in plan["sources"] if s["method"] != "article"
+                for d in plan["directions"]}
     if (not isinstance(checks, list) or any(not isinstance(c, dict) for c in checks)
             or len(checks) != len(expected)
             or {(c.get("source"), c.get("direction")) for c in checks} != expected):

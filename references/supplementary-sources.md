@@ -12,7 +12,7 @@ these routes; do not reconsider the provider when one of these sources is used:
 
 | Source | Required initial route |
 |---|---|
-| WeChat public accounts | OpenCLI — `weixin download` for article links, `weixin search` for Sogou discovery |
+| WeChat public accounts | OpenCLI `weixin download` for original article links |
 | Xiaohongshu | OpenCLI |
 | Douyin | OpenCLI |
 | Toutiao | OpenCLI |
@@ -34,7 +34,7 @@ These routes do not require running every platform in every consultation.
 |---|---|---|
 | Current openings and requirements | Employer careers pages and recruitment platforms; diagnose OpenCLI first, use its verified CDP read adapter, or fall back to daily-browser CDP for the diagnosed reason | Original posting, location, requirements, pay and posting date. |
 | Employer or industry background | AnySearch public search through its HTTP API, then the original website or news article | Publisher, date and the claim supported; a snippet is not a full-page read. |
-| Recruitment announcements, referral leads and industry analysis | WeChat public accounts through OpenCLI. Read direct links first, then search Sogou for gaps. | Account name, article date and original article. Follow recruitment links to confirm the job; reposts and old announcements do not establish a current opening. |
+| Recruitment announcements, referral leads and industry analysis | Read WeChat original links from the user, employers and university career bulletins through OpenCLI. | Account name, article date and original article. Follow recruitment links to confirm the job; reposts and old announcements do not establish a current opening. |
 | A candidate's public work or an employer's technical projects | GitHub public repositories, code, issues or PRs through `gh search` | Read the relevant original material; distinguish project activity from the candidate's personal contribution. |
 
 For China-related hiring, use WeChat when recruitment announcements or industry
@@ -43,30 +43,41 @@ consider it explicitly during source selection rather than silently omitting it.
 
 ### Read the original WeChat article
 
-Use an article URL supplied by the user or linked from a publisher, employer,
-university career bulletin or public recruitment notice. Look for those pages
-through the existing public-web route. Keep the referring page and the exact
-`mp.weixin.qq.com/s/...` or `mp.weixin.qq.com/s?...` URL. Read it directly
-before spending a query on Sogou. In a registered round with an active browser
-session, use a fresh output directory for each article:
+Start with the original link when available. Otherwise search public employer,
+university and government recruitment pages with AnySearch. Combine the role,
+city, hiring season or employer with `"mp.weixin.qq.com/s/"` or `"原文链接"`.
+Open the matching notice and check which article belongs to the relevant
+employer. A bulletin can list several companies and unrelated links. Inspect
+both links and visible plain-text URLs. If no relevant link is found, document
+the gap and use the primary recruitment notice for what it actually says.
+
+Keep the referring page and exact `mp.weixin.qq.com/s/...` or
+`mp.weixin.qq.com/s?...` link. In discovery register the public search and
+`site: weixin` with `method: article` as described in [search coverage](search-coverage.md).
+With an active browser session, use a fresh directory for each article:
 
 ```sh
 python scripts/run_tool.py --workspace "$ws" opencli weixin download --url "$article_url" --output "$ws/raw/weixin-article-1" --download-images false -f json
 ```
 
-Check the saved Markdown for the publisher, date and relevant body text.
-A download status row alone cannot establish a full read. Record an invalid
-link, missing body or image-only announcement as unread or partial. A public
-web result can lead to an article but cannot establish a Sogou search.
+Check the publisher, date and actual body in the exported Markdown. An
+`images_only` result means the export needs visual review. Read the linked
+posters directly or use OCR in overlapping sections on long images. Check
+important dates and requirements against the original image or announcement.
+For `text_and_images`, check whether any required facts appear only in images.
+Keep unreadable or incomplete material marked as such. Do not repeat a
+download just because the article consists of posters.
 
-Use `weixin search` for missing leads or when the user requests Sogou.
-Record Sogou discovery and article reads separately. Respect all source stops
-in the round, including across adapters. Never retry a blocked source under
-another name. Continue independent employer and university research.
+### Sogou diagnostics only
+
+Sogou is excluded from default discovery and fallback. Only test
+`weixin search` on explicit request, separately from supplementary article
+reads. A search result, redirect or challenge never establishes an article
+read. Stop on verification and preserve the tab in the background. Record
+the restriction and continue independent research within the agreed scope.
 The bundled OpenCLI adapter tries Sogou's homepage article form once when
 the first legacy search page returns HTTP 200 with a zero-byte plain-text body.
-Stop on verification and leave the tab open in the background. A blank or
-unrecognized page does not establish zero results. Refresh older private
+A blank or unrecognized page does not establish zero results. Refresh older private
 installs with `python scripts/setup_dependencies.py --discovery --browser chrome`.
 Sogou search rows may carry a `weixin.sogou.com/link?url=...` redirect. Opening it in the
 browser can land on WeChat's verification page
@@ -171,8 +182,8 @@ These sources supplement formal posting evidence; select only what the current
 question needs.
 
 For China recruitment, WeChat public accounts are a priority research source.
-Use OpenCLI to read original links and search Sogou for remaining employer,
-graduation year and role gaps. Prioritize official recruitment, state-owned enterprise
+Use employer, graduation year and role queries to locate public announcements
+that link to WeChat originals. Prioritize official recruitment, state-owned enterprise
 and university career accounts. Read relevant original articles and follow their
 application links. One broad query or a few search snippets do not establish
 source coverage; record unread articles as leads, not verified opportunities.

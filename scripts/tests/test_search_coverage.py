@@ -80,6 +80,27 @@ def test_complete_empty_search_and_receipt_recheck(tmp_path):
     assert "pending" in gate.inspect(ws)[0]
 
 
+def test_linked_wechat_article_neither_requires_nor_replaces_a_source_search(tmp_path):
+    from search_capture import preflight
+    ws, data = build(tmp_path)
+    article = {"id": "articles", "site": "weixin", "label": "Linked articles", "method": "article"}
+    data["plan"]["sources"].append(article)
+    save(ws, data)
+    gate.record_plan(ws)
+    with pytest.raises(ValueError, match="weixin download"):
+        preflight(ws, "weixin", command="search")
+    preflight(ws, "weixin", command="download")
+    ref = capture(ws, [{"title": "招聘"}], site="weixin", command="download")
+    close(ws, data, ref)
+    assert gate.inspect(ws)
+    close(ws, data, capture(ws, []))
+    assert gate.inspect(ws) == []
+    with pytest.raises(ValueError, match="separate search"):
+        gate._plan(dict(data["plan"], sources=[article]))
+    capture(ws, [], site="weixin", command="search")
+    assert "article downloads" in gate.inspect(ws)[0]
+
+
 def source_query_plan():
     return {"sources": [
         {"id": "jobs", "site": "51job", "label": "Jobs", "method": "search"},

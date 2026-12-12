@@ -31,7 +31,7 @@ import paths    # noqa: E402  (Plan 1)  — SKILL_ROOT lives here, not in __file
 ADAPTER_CALL_ACTION = "adapter_call"
 
 CLASSIFICATIONS = ("ok", "platform_limit", "not_logged_in", "no_auth_adapter",
-                   "transport")
+                   "transport", "images_only")
 
 # The column that makes a search row self-sufficient. Measured from
 # `opencli <site> --help -f yaml` columns: boss calls it `name`; Douyin's
@@ -487,6 +487,39 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
     return result
 
 
+def inspect_weixin_export(result, workspace, saved):
+    """Inspect only the pinned adapter's exported body, excluding its metadata."""
+    try:
+        root = pathlib.Path(workspace).resolve()
+        path = (root / saved).resolve()
+        if not path.is_relative_to(root / "raw") or path.suffix != ".md" or not path.is_file():
+            raise ValueError("missing workspace export")
+        body = path.read_text(encoding="utf-8").partition("\n\n---\n\n")[2]
+    except (OSError, ValueError, RuntimeError):
+        body = ""
+    text, images = re.subn(r"!\[[^\]\n]*\]\([^\n]*?\)(?=\s|$)", "", body)
+    result["article_images"] = images
+    # A recruitment poster can have a byline below it and no other prose.
+    if any(re.search(r"\w", line) and not re.match(r"^\s*(?:供稿|责编|编辑|排版)\s*[：:]", line)
+           for line in text.splitlines()):
+        result["article_content"] = "text_and_images" if images else "text"
+        if images:
+            result["remedy"] = "Check whether important details are in the images before reporting a full read."
+        return
+    result["row_count"] = 0
+    result["needs_detail_recovery"] = True
+    if images:
+        result["classification"] = "images_only"
+        result["error_message"] = "The article contains images without readable body text."
+        result["remedy"] = (
+            "Read the exported posters visually or with OCR and check the required facts. "
+            "Do not repeat the download or count the export as a full text read.")
+    else:
+        result["classification"] = "transport"
+        result["error_message"] = "No readable article body in the workspace Markdown export."
+        result["remedy"] = "Check the saved file under the round's raw directory. Keep this lead unread."
+
+
 def read_journal(workspace):
     """Every journal line, in order, each carrying `_lineno`.
 
@@ -568,6 +601,8 @@ def main(argv=None):
 
     result = classify(args.site, args.command, args.exit_code, stdout_text,
                       stderr_text, auth_rows, signals)
+    if args.site == "weixin" and args.command == "download" and result["classification"] == "ok":
+        inspect_weixin_export(result, args.workspace, json.loads(stdout_text)[0]["saved"])
 
     record = dict(result)
     record["action"] = ADAPTER_CALL_ACTION

@@ -147,7 +147,7 @@ def main(argv=None):
                 from opencli_meta import access_for
                 if len(args.args) < 2:
                     raise ValueError('Recorded OpenCLI reads require site and command')
-                preflight(args.workspace, args.args[0])
+                preflight(args.workspace, args.args[0], '', args.args[1])
                 if not args.args[0].replace('_', '').isalnum():
                     raise ValueError('Invalid OpenCLI source name')
                 cache = args.workspace.resolve() / 'raw' / 'opencli-help'

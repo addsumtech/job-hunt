@@ -67,7 +67,7 @@ def validate_record(record, workspace):
     return []
 
 
-def preflight(workspace, site, url=''):
+def preflight(workspace, site, url='', command=None):
     """Check the owning round before a network read, not only at delivery."""
     from check_search_coverage import FILE, _plan, _registrations
     from record_browser_capture import read_retrieval_calls, check_stop_order, validate_record as browser_record
@@ -79,8 +79,11 @@ def preflight(workspace, site, url=''):
     except journal.YamlUnreadable as exc:
         raise ValueError(f'missing or unreadable search plan: {exc}') from exc
     _registrations(root, plan)
-    if site not in {s['site'] for s in plan['sources']}:
+    source = next((s for s in plan['sources'] if s['site'] == site), None)
+    if source is None:
         raise ValueError(f'UNPLANNED_SOURCE: register {site} in this round before reading')
+    if source['method'] == 'article' and command != 'download':
+        raise ValueError('Supplementary WeChat reads require weixin download, not a search')
     calls = read_retrieval_calls(root)
     if check_stop_order(calls + [dict(action=ACTION, site=site, url=url)]):
         raise ValueError('READ_AFTER_STOP: resolve the source refusal before resuming')
