@@ -233,6 +233,53 @@ def test_source_specific_query_rejects_catalog_override():
         gate._plan(plan)
 
 
+def test_catalog_link_never_substitutes_for_its_other_listing_ids(tmp_path):
+    ws, data = build(tmp_path)
+    url = "https://www.linkedin.com/jobs/search-results/?currentJobId=4495115921"
+    cards = [{"title": title, "source_id": title + "\nBeijing",
+              "raw_text": title + "\nBeijing", "url": url} for title in ("PM Tools", "PM Trade")]
+    ref = capture(ws, cards)
+    close(ws, data, ref)
+    capture(ws, [{"title": "PM Tools", "source_id": "4495115921", "url": url}], command="detail")
+    (ws / "shortlist.yaml").write_text(yaml.safe_dump({"rows": [
+        {"source_site": "employer", "source_id": "4495115921", "id": "job1", "title": "PM Tools"}]}))
+    data["leads"] = [{"site": "employer", "source_id": sid, "status": "retained", "row_id": "job1"}
+                     for sid in (cards[0]["source_id"], "4495115921")]
+    save(ws, data)
+    assert "unprocessed discovered leads" in gate.inspect(ws)[0]
+    data["leads"].append({"site": "employer", "source_id": cards[1]["source_id"],
+                          "status": "excluded", "reason_code": "wrong_role",
+                          "reason": "Trade is outside the chosen field.",
+                          "evidence": {**ref, "quote": "PM Trade"}})
+    save(ws, data)
+    assert gate.inspect(ws) == []
+
+
+def test_linkless_cards_with_the_same_title_stay_with_their_own_employers(tmp_path):
+    ws, data = build(tmp_path)
+    url = "https://www.linkedin.com/jobs/search-results/?currentJobId=4495115921"
+    cards = [{"title": "Product Manager", "source_id": text, "raw_text": text, "url": url}
+             for text in ("Product Manager\nAcme\nLondon", "Product Manager\nContoso\nLondon")]
+    ref = capture(ws, cards)
+    close(ws, data, ref)
+    data["leads"] = [{"site": "employer", "source_id": row["source_id"], "status": "excluded",
+                      "reason_code": "not_selected", "reason": "Outside the requested first three.",
+                      "evidence": {**ref, "quote": row["raw_text"].splitlines()[1]}} for row in cards]
+    save(ws, data)
+    report = ws / "report.md"
+    report.write_text("Acme | Product Manager\nContoso | Designer\n")
+    assert "not_selected lead must stay visible" in gate.inspect(ws)[0]
+    report.write_text("Acme | Product Manager\nContoso | Product Manager\n")
+    assert gate.inspect(ws) == []
+    (ws / "shortlist.yaml").write_text(yaml.safe_dump({"rows": [
+        {"source_site": "employer", "source_id": "1234567", "id": "job1",
+         "title": "Product Manager", "company": "Acme"}]}))
+    data["leads"][1] = {"site": "employer", "source_id": cards[1]["source_id"],
+                        "status": "retained", "row_id": "job1"}
+    save(ws, data)
+    assert "retained catalog lead does not match" in gate.inspect(ws)[0]
+
+
 def test_multiline_source_identity_can_be_excluded_with_its_own_capture(tmp_path):
     ws, data = build(tmp_path)
     source_id = "机构业务经理助理（1人） \n 国新证券"

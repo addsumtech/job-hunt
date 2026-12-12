@@ -55,6 +55,24 @@ def record(ws, args):
     return call
 
 
+@pytest.mark.parametrize("prefix,valid", [("Example Labs\n", True),
+                                          ("Other Example Labs\n", False),
+                                          ("Example Labs\nOther company\n", False)])
+def test_company_heading_must_immediately_precede_its_own_detail(tmp_path, prefix, valid):
+    ws, _, snap, rows, args = setup_capture(tmp_path)
+    card = dict(rows[0], company="Example Labs", raw_text=rows[0]["title"] + "\nBeijing")
+    snap.pop("catalog_rows")
+    snap.pop("navigation_budget")
+    snap.update(url=card["url"], text="Results\n" + prefix + card["raw_text"])
+    dump(Path(args[args.index("--snapshot-file") + 1]), snap)
+    dump(Path(args[args.index("--rows-file") + 1]), [card])
+    call = record(ws, args + ["--command", "detail"])
+    row = dict(card, source_site="51job", extraction_method="browser_page",
+               retrieved_at=snap["retrieved_at"], verdict="stretch",
+               raw_text="Example Labs\n" + card["raw_text"])
+    assert (not cs._check_browser_rows(ws, [row], [call], fx.BRIEF)) == valid
+
+
 @pytest.mark.parametrize("status, expected", [(200, "transport"), (403, "platform_limit")])
 def test_loading_capture_is_preserved_without_claiming_zero_matches(tmp_path, status, expected):
     ws, _, snap, _, args = setup_capture(tmp_path, text="Still loading", status=status)

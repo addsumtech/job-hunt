@@ -1078,6 +1078,32 @@ def _apply_round(tmp_path, master_text=_MASTER_YAML, report=_QUOTING_REPORT):
     return ws, master
 
 
+def test_discover_quotes_numbers_only_from_the_current_checked_snapshot(tmp_path):
+    import journal
+
+    metric = "Reduced support ticket volume by 38% during onboarding."
+    snapshot = tmp_path / "candidate-profile.yaml"
+    snapshot.write_text("# Delivered a 97% increase in sales.\nexperience:\n- " + metric)
+    report = tmp_path / "report.md"
+    report.write_text(metric)
+    journal.append(tmp_path, {"action": "mode_entry", "mode": "discover"})
+    assert lint.main(["--workspace", str(tmp_path)]) == 1
+    inputs = {snapshot.name: journal.sha256_file(snapshot)}
+    journal.receipt(tmp_path, "check_candidate_match", inputs, "pass")
+    assert lint.main(["--workspace", str(tmp_path)]) == 0
+    for line in ("Delivered a 97% increase in sales.", "You have a 38% chance of an offer.",
+                 metric.replace("38%", "58%")):
+        report.write_text(line)
+        assert lint.main(["--workspace", str(tmp_path)]) == 1
+    report.write_text(metric)
+    original = snapshot.read_bytes()
+    snapshot.write_bytes(original + b"\n")
+    assert lint.main(["--workspace", str(tmp_path)]) == 1
+    snapshot.write_bytes(original)
+    journal.receipt(tmp_path, "check_candidate_match", inputs, "fail")
+    assert lint.main(["--workspace", str(tmp_path)]) == 1
+
+
 def test_a_metric_quoted_from_the_recorded_master_profile_passes(tmp_path):
     ws, _master = _apply_round(tmp_path)
     assert not (ws / "evidence-blocks.json").exists()

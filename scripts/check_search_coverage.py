@@ -222,6 +222,18 @@ def _job_rows(value, site=None):
         for item in value:
             yield from _job_rows(item, site)
     elif isinstance(value, dict):
+        # A linkless DOM card uses its own text as the id and the page URL
+        # as a fallback. LinkedIn's currentJobId names the selected pane,
+        # not every card beside it. Keep each text identity independent of
+        # that URL, including when the same rows are read from rows_file.
+        if isinstance(value.get("raw_text"), str) and value.get("source_id") == value["raw_text"]:
+            page = urlsplit(str(value.get("url") or ""))
+            if ((page.hostname or "").removeprefix("www.") == "linkedin.com"
+                    and page.path.rstrip("/") in {"/jobs/search", "/jobs/search-results"}):
+                value = {**value, "url": ""}
+                lines = value["raw_text"].splitlines()
+                if len(lines) >= 3 and lines[0].strip() == value.get("title"):
+                    value.setdefault("company", lines[1].strip())
         keys = tuple(dict.fromkeys((IDENTITY_FIELD.get(site, "title"),) + TITLE_KEYS))
         ids = _lead_ids(value)
         if ids and any(k in value for k in keys):
@@ -230,6 +242,13 @@ def _job_rows(value, site=None):
         else:
             for item in value.values():
                 yield from _job_rows(item, site)
+
+
+def _card_employer(row):
+    """A title alone cannot identify a linkless card from a results pane."""
+    if not row.get("url") and row.get("raw_text") and row.get("source_id") == row["raw_text"]:
+        return str(row.get("company") or "").strip().casefold()
+    return ""
 
 
 def inspect(workspace):
@@ -404,7 +423,8 @@ def _inspect(workspace):
     # (explicit id, URL query id or URL path id), as check_shortlist accepts.
     handled = {key for key, values in observed.items()
                if any((key[0], i) in retained for _, _, row in values for i in _lead_ids(row))}
-    spellings = {}
+    # An explicit lead id takes precedence over a URL alias on a sibling.
+    spellings = {key: key for key in observed}
     for key, values in observed.items():
         for _, _, row in values:
             for spelling in _lead_ids(row):
@@ -428,7 +448,9 @@ def _inspect(workspace):
                        (r.get("source_site") == key[0] or key[0] == 'anysearch')]
             matched = (any(r.get('url') == row.get('url') and r.get('source_site') != 'anysearch'
                            for r in matches for _, _, row in observed[key]) if key[0] == 'anysearch' else
-                       any(r.get("title") == title for r in matches for _, title, _ in observed[key]))
+                       any(r.get("title") == title and
+                           (not _card_employer(row) or _card_employer(row) == str(r.get("company")).strip().casefold())
+                           for r in matches for _, title, row in observed[key]))
             if not matched:
                 raise ValueError("retained catalog lead does not match a delivered posting")
         elif status in {"excluded", "blocked"}:
@@ -459,13 +481,14 @@ def _inspect(workspace):
                             if not shared:
                                 raise ValueError(f"excluded posting {key[0]}/{key[1]} is linked in report.md")
                 # Visible means its posting link (any spelling of its id, so a
-                # tracking query does not matter) or, lacking a URL, its title.
+                # tracking query does not matter) or the card's title and employer together.
                 if item["reason_code"] == "not_selected" and not any(
                         any(i in report_ids for i in _lead_ids(row) if len(i) >= 4)
-                        or (not row.get("url") and title and title in report)
+                        or (not row.get("url") and title and any(
+                            title in line and _card_employer(row) in line.casefold() for line in report.splitlines()))
                         for _, title, row in observed[key]):
                     raise ValueError("not_selected lead must stay visible in report.md: "
-                                     f"list {key[0]}/{key[1]} with its posting link")
+                                     f"list {key[0]}/{key[1]} with its posting link or linkless title and employer")
         else:
             raise ValueError("pending lead disposition")
         handled.add(key)

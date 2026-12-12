@@ -1364,6 +1364,31 @@ def evidence_cv_text(workspace: pathlib.Path, scanned=()) -> str:
         return ""
 
 
+def _checked_snapshot_strings(workspace: pathlib.Path) -> list[str]:
+    """Use discover's frozen CV only while its latest matching receipt holds."""
+    path = workspace / "candidate-profile.yaml"
+    if not path.is_file() or path.is_symlink():
+        return []
+    receipts = journal.read_receipts(workspace, "check_candidate_match")
+    if not receipts or journal.current_mode(workspace) != "discover":
+        return []
+    last = receipts[-1]
+    if (not journal.receipt_intact(last) or last.get("verdict") != "pass"
+            or last.get("mode") != "discover" or not isinstance(last.get("input_hashes"), dict)):
+        return []
+    try:
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != last["input_hashes"].get(path.name):
+            return []
+        profile = yaml.safe_load(data.decode("utf-8"))
+    except (OSError, ValueError, RuntimeError, yaml.YAMLError):
+        return []
+    out: list[str] = []
+    if isinstance(profile, dict):
+        _json_strings(profile, out)
+    return out
+
+
 def capture_corpus(workspace: pathlib.Path, scanned=()) -> str:
     """Everything this round actually CAPTURED, normalised for membership tests.
 
@@ -1396,6 +1421,7 @@ def capture_corpus(workspace: pathlib.Path, scanned=()) -> str:
     if cv_text:
         pieces.append(cv_text)
     pieces += master_profile_strings(workspace)
+    pieces += _checked_snapshot_strings(workspace)
     for path in journaled_captures(workspace):
         try:
             node = json.loads(path.read_text(encoding="utf-8", errors="replace"))
@@ -1723,9 +1749,9 @@ def main(argv: list[str] | None = None) -> int:
         print("NOTICE_CAPTURED_NUMBERS: a number this round captured is exempt, but "
               "only when quoted WITH the words around it — the neighbours are what "
               "make it a quotation rather than a reuse of the digits. The candidate's "
-              "own CV counts only while evidence-blocks.json binds it by hash, or — "
-              "in apply mode — while master-fingerprint.json (check_claims.py "
-              "--record) still matches the master profile. So: quote the captured "
+              "own CV counts only while its evidence-blocks.json binding, passing "
+              "check_candidate_match snapshot receipt or master-fingerprint.json "
+              "(check_claims.py --record) still matches. Quote the captured "
               "wording, bind the evidence, or drop the number. A "
               "fit score or an outcome probability is never exempt.", file=sys.stderr)
     journal.receipt(workspace, GATE, hashes,

@@ -127,6 +127,9 @@ python3 scripts/check_candidate_match.py --workspace <ws> --render --lang <zh|en
 
 Copy the exact localized line beside its direct posting link in `shortlist.md`. Then
 run the normal gate, followed by `lint_no_prediction.py` and `check_shortlist.py`.
+For a CV metric in the report, quote its surrounding words from the snapshot.
+The lint accepts the checked profile only while the latest match receipt passes
+and the snapshot still has the recorded hash. A copied number alone is insufficient.
 The normal gate verifies the evidence, ordering, localized summary, review cap, and
 receipt inputs.
 

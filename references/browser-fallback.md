@@ -260,6 +260,10 @@ Separately extract a JSON array into `raw/<site>-browser-<n>-rows.json`:
 Each card's `raw_text` is a contiguous verbatim piece of snapshot text; title must
 occur in that piece, and URL/identifier must exist in the snapshot. For missing
 IDs, use the original job URL as `source_id`. Company-only links are not job URLs.
+Include the employer line when it sits above the title. If a single imported
+detail starts at its title, the shortlist may include the preceding employer
+line only when it matches that detail's captured `company` and the exact
+combined excerpt occurs in the same snapshot. Never use a neighboring card.
 Missing fields stay empty; a card is not a complete JD. Refusal and genuine empty
 pages have `[]` rows, distinguished by the snapshot's status/text.
 

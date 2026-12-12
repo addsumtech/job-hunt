@@ -703,8 +703,12 @@ def _check_listing_sources(workspace, rows, calls):
         site = str(call.get("site") or "").strip().casefold()
         if name and site and call.get("command"):
             key = str(name).replace("\\", "/")
-            by_capture.setdefault(site, {}).setdefault(key, set()).add(
-                str(call["command"]))
+            command = str(call["command"])
+            # The browser importer has only search/detail. Translate its detail
+            # label to LinkedIn's catalogue spelling, never an adapter command.
+            if call.get("action") == ACTION and site == "linkedin" and command == "detail":
+                command = "job-detail"
+            by_capture.setdefault(site, {}).setdefault(key, set()).add(command)
     texts = {}
     for captures in by_capture.values():
         for name in captures:
@@ -1224,6 +1228,18 @@ def _check_browser_rows(workspace, rows, calls, brief, exceptions=()):
         data = json.loads((workspace / call["rows_file"]).read_text(encoding="utf-8"))
         if call["command"] == "detail":
             detail_ids.update((call["site"], r["source_id"]) for r in data)
+            # Some detail panes put the employer on its own line immediately
+            # above the title. Accept that longer verbatim excerpt only when
+            # both values were captured together on this very detail page.
+            if len(data) == 1 and isinstance(data[0].get("company"), str):
+                card = data[0]
+                company = card["company"].strip()
+                if (company and len(company.splitlines()) == 1
+                        and card["raw_text"].startswith(card["title"])):
+                    snapshot = json.loads((workspace / call["snapshot_file"]).read_text(encoding="utf-8"))
+                    excerpt = company + "\n" + card["raw_text"]
+                    if "\n" + excerpt in "\n" + snapshot["text"]:
+                        data.append(dict(card, raw_text=excerpt))
         evidence.setdefault(call["site"], []).extend(
             dict(row, retrieved_at=call["retrieved_at"]) for row in data)
     for row in rows:

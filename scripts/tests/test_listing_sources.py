@@ -144,6 +144,23 @@ def test_a_site_the_catalogue_does_not_know_is_not_refused(tmp_path, capsys):
     assert "NOT_A_LISTING_SOURCE" not in codes(captured.out)
 
 
+@pytest.mark.parametrize("action,site,expected", [
+    ("browser_call", "linkedin", True),
+    ("adapter_call", "linkedin", False),
+    ("browser_call", "nowcoder", False),
+])
+def test_browser_detail_uses_the_boards_posting_command(tmp_path, action, site, expected):
+    """Browser receipts use 'detail' even for a board calling it 'job-detail'."""
+    name = f"{site}-detail.json"
+    url = f"https://www.{site}.com/jobs/search-results/?currentJobId=4467709200"
+    (tmp_path / name).write_text(json.dumps({"url": url, "text": "Product manager"}))
+    field = "snapshot_file" if action == "browser_call" else "stdout_file"
+    calls = [{"action": action, "site": site, "command": "detail", field: name}]
+    row = {"id": f"{site}-4467709200", "source_site": site, "source_id": "4467709200",
+           "url": url, "extraction_method": "browser_page" if action == "browser_call" else "adapter_detail"}
+    assert (not cs._check_listing_sources(tmp_path, [row], calls)) == expected
+
+
 def test_a_detail_only_row_on_a_listing_site_is_not_refused(tmp_path, capsys):
     """Ranking mode (discover entry condition 5) starts from pasted URLs, so the
     row's id appears only in a detail capture. Requiring a search capture would
