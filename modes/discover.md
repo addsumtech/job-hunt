@@ -531,8 +531,10 @@ Before the first retrieval, follow [Search completion coverage](../references/se
 write `search-coverage.yaml` with the planned sources and directions and run
 `python3 scripts/check_search_coverage.py --workspace <ws> --record-plan`.
 Use a direction's `query_by_source` when a source needs more specific terms,
-such as employer, city and recruitment year for WeChat; keep the ordinary
-job-board query as its default. Preregister the actual terms before reading.
+such as employer, city and recruitment year for public recruitment notices.
+Register linked WeChat originals as `site: weixin`, `method: article` alongside
+the search source. Use OpenCLI `weixin download` on the observed links.
+Preregister the actual search terms before reading.
 For a multi-round consultation, register at the collection owner before any
 round reads; register every round path there before using it. Scope can grow,
 but cannot shrink after reading begins. Keep the owner and its journal across
@@ -583,6 +585,7 @@ The wrapper returns one of five classifications, each with an action:
 | classification | what happened | what to do |
 |---|---|---|
 | `ok` | exit 0, JSON array parsed | continue to Step 5 |
+| `images_only` | WeChat exported posters with no readable body beyond credits | Read the saved images visually or with OCR. Cross-check important dates and requirements against the poster or source notice. Record any gaps and keep the article partial until checked. Do not repeat the download. |
 | `not_logged_in` | login wall, and auth says the session is absent or unknown | cross-check auth; ask the user to click Login/登录 on the page kept open in their daily browser. Pause for [user recovery](../references/user-recovery.md); no read retry while logged out. **Do not treat `strategy: public` as evidence that no login is needed**; classify the actual response. |
 | `no_auth_adapter` | login wall from an adapter without an auth command | no CLI login command is available. Pause and ask the user to inspect the browser page and complete login if it asks for it; do not invent a login command or infer a missing session from absent adapter metadata. |
 | `platform_limit` | a stop-signal from `references/risk-control-signals.yaml`, or a refusal while auth says logged in | **Stop immediately: no retry, parameter changes or bypass.** Pause this source, not the whole task. Explain whether it is verification, rate limiting or an unknown refusal; follow [user recovery](../references/user-recovery.md) before offering degraded output. |
