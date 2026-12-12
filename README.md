@@ -20,7 +20,7 @@
   <a href="CHANGELOG.md">Changelog (Chinese)</a>
 </p>
 
-<p align="center"><img src="docs/assets/banner.jpg" alt="job-hunt: discover, assess, apply, prepare, interview" width="100%"></p>
+<p align="center"><img src="docs/assets/banner.jpg" alt="job-hunt · Find roles. Tailor your CV. Practise interviews." width="100%"></p>
 
 **A job-search skill for Claude Code, Codex and other agents such as WorkBuddy: it reads the full posting, tailors your CV only from experience you really have, puts it past three independent AI reviewers, and prepares you for interviews in any field.**
 
