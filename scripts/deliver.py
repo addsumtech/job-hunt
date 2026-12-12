@@ -1569,8 +1569,9 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
             cells = []
             for value, width in zip(values, widths):
                 if only_a_link(value):
-                    # A cell that is nothing but a link is the clickable line alone.
-                    cells.append([(wrap(f"{style['link']}{label}", table_size, width - 12), url, None)
+                    # The underline and column heading already mark the link.
+                    # Adding a prefix can force even a short action onto two lines.
+                    cells.append([(wrap(label, table_size, width - 12), url, None)
                                   for label, url in text_and_links(value)[1]])
                     continue
                 runs = _inline_runs(value)
@@ -1603,10 +1604,12 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         start = table_row_height(header_cells) + heights[0]
         if start > available:
             return entry_start_height(rows[0][0])
-        # The renderer keeps the final two rows together when they fit. At
-        # the start of a two-row table the heading must reserve that pair too.
-        if len(rows) == 2 and start + heights[1] <= available:
-            start += heights[1]
+        # A compact three-row directory would otherwise leave one role above
+        # the page break, since the final two rows already move together.
+        complete = start + sum(heights[1:])
+        if complete <= available and (len(rows) == 2 or
+                                      (len(rows) == 3 and complete <= (bottom - top) / 2)):
+            return complete
         return start
 
     def add_table(block: list[str], keep_heading: bool = False) -> bool:
@@ -1649,7 +1652,7 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
             return True
 
         complete_height = header_height + sum(heights)
-        if (not keep_heading and len(rows) <= 2 and complete_height <= (bottom - top) / 2
+        if (not keep_heading and len(rows) <= 3 and complete_height <= (bottom - top) / 2
                 and cursor + complete_height > bottom):
             new_page()
         needs_header = True

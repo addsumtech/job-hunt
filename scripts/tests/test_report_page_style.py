@@ -104,6 +104,19 @@ def test_one_link_in_a_sentence_is_clickable_in_place_and_printed_once(tmp_path)
         assert links[0]['from'].intersects(label) and links[0]['from'].width < label.width + 4
 
 
+def test_short_job_directory_is_readable_and_clickable_as_one_table(tmp_path):
+    urls = [f"https://example.com/jobs/{n}" for n in range(3)]
+    rows = [f"| 公司{n} | 语音输入产品经理与用户体验设计 | 北京 | [查看职位]({url}) |"
+            for n, url in enumerate(urls)]
+    table = "## 职位原页\n\n| 公司 | 职位 | 地点 | 原文 |\n|---|---|---|---|\n" + "\n".join(rows)
+    with render(tmp_path, "# 三个选择\n\n" + "先向对方确认具体职责。\n\n" * 22 + table) as doc:
+        directory = next(page for page in doc if "职位原页" in page.get_text())
+        assert all(f"公司{n}" in directory.get_text() for n in range(3))
+        assert directory.get_text().splitlines().count("查看职位") == 3
+        assert [link["uri"] for link in directory.get_links()
+                if link["kind"] == pymupdf.LINK_URI] == urls
+
+
 def test_a_link_whose_label_wraps_keeps_a_line_of_its_own(tmp_path):
     url = 'https://example.com/jobs/2'
     label = '这是一个很长很长的职位标题用来跨过行尾' * 3

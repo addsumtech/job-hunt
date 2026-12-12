@@ -135,6 +135,16 @@ def test_report_label_names_the_direction_in_the_readers_words(tmp_path, label, 
     assert report_stem(tmp_path, 'discover') == expected
 
 
+@pytest.mark.parametrize("city,direction,expected", [
+    ("北京", "北京产品经理", "北京产品经理"),
+    ("Berlin", "Berlin Product Manager", "Berlin Product Manager"),
+    ("York", "Yorkshire sales", "York－Yorkshire sales"),
+])
+def test_report_label_that_already_names_the_city(tmp_path, city, direction, expected):
+    write(tmp_path, 'brief.yaml', {'locations': [city], 'report_label': direction})
+    assert report_stem(tmp_path, 'discover') == expected + '－岗位推荐报告'
+
+
 @pytest.mark.parametrize("space", ["\u3000", "\u00a0", "\u2003"])
 def test_a_name_pasted_with_a_non_ascii_space_can_be_delivered_twice(tmp_path, space):
     """The stem kept the space, the manifest check stripped it, and the second

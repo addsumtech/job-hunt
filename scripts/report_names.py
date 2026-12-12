@@ -109,7 +109,14 @@ def _context(workspace: Path) -> str | None:
     # reader's words, through report_label; otherwise the first, most specific
     # query stands for the round.
     direction = _clean(brief.get("report_label"))
-    parts = _strings(brief.get("locations")) + (
+    locations = _strings(brief.get("locations"))
+    if direction and len(locations) == 1 and direction.casefold().startswith(locations[0].casefold()):
+        # 北京产品经理 already includes 北京. In alphabetic names, require
+        # a word boundary so York does not disappear before Yorkshire.
+        city = locations[0]
+        if re.search(r"[一-鿿]$", city) or re.match(re.escape(city) + r"\b", direction, re.I):
+            return direction
+    parts = locations + (
         [direction] if direction else _strings(brief.get("target_titles"), limit=1))
     if not parts:
         return None
