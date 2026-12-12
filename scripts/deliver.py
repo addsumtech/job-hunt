@@ -1208,6 +1208,11 @@ def _wrap_report_text(value, size, width, text_width, literal=False):
                     high = middle - 1
             end = low
             if not literal:
+                # Give a tiny last line some context. Move only CJK text,
+                # never a piece of a salary, URL or Latin word.
+                if (end >= 12 and 0 < len(rest) - end <= 3
+                        and re.fullmatch(r"[\u3040-\u30ff\u3400-\u9fff]{4}", rest[end - 4:end])):
+                    end -= 4
                 while True:
                     previous = end
                     if end < len(rest) and word.fullmatch(rest[end - 1]) and word.fullmatch(rest[end]):
@@ -1239,6 +1244,8 @@ def _wrap_report_text(value, size, width, text_width, literal=False):
 # values to the layout gate and a test measures a rendered page against them.
 REPORT_SIZES = {"title": 18, "heading": 15, "subheading": 13, "body": 12,
                 "table": 11.5, "contents": 10.5, "meta": 10.5, "footer": 8}
+REPORT_BODY_LEADING = REPORT_SIZES["body"] * 1.5
+REPORT_TABLE_LEADING = 17
 REPORT_INK = (26 / 255, 26 / 255, 28 / 255)   # #1a1a1c, all text: the CV's black
 REPORT_MUTED = (0.42, 0.42, 0.44)      # metadata line, footer
 REPORT_RULE = (0.80, 0.80, 0.80)       # table row rules
@@ -1319,10 +1326,13 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
     page_width, page_height = 595.28, 841.89  # A4 in PDF points
     left, right, top, bottom = 56, 539, 64, 770
     sizes = REPORT_SIZES
-    # Sizes and leading are the ones the report has always used: reading size
-    # is a standing rule, and the one-page interview brief is measured at it.
-    body, body_leading = sizes["body"], sizes["body"] * 1.35
-    table_size, table_leading = sizes["table"], 15.5
+    # More space between lines of prose. Keep the one-page brief at its
+    # measured leading without reducing any type sizes.
+    brief = md.stem == "interview-brief"
+    body = sizes["body"]
+    body_leading = body * 1.35 if brief else REPORT_BODY_LEADING
+    table_size = sizes["table"]
+    table_leading = 15.5 if brief else REPORT_TABLE_LEADING
     ink, muted = REPORT_INK, REPORT_MUTED
     font = pymupdf.Font(style["font"])
     document = pymupdf.open()
@@ -1377,6 +1387,8 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
             if count < 1:
                 new_page()
                 continue
+            if count >= 3 and len(remaining) - count == 1:
+                count -= 1  # Don't leave one line of a long paragraph on the next page.
             chunk, remaining = remaining[:count], remaining[count:]
             assert page is not None
             writer = pymupdf.TextWriter(page.rect)
@@ -1501,7 +1513,8 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
 
     def entry_start_height(title: str) -> float:
         title_display, _ = text_and_links(title)
-        return len(wrap(title_display, sizes["subheading"], right - left)) * 17 + 36
+        size = sizes["subheading"]
+        return len(wrap(title_display, size, right - left)) * size * 1.35 + 4 + 2 * body_leading
 
     def add_entry(title: str, fields: list[tuple[str, str]]) -> bool:
         """Flow a wide table entry as labeled paragraphs, without a card frame."""
@@ -1670,6 +1683,42 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         return all(add_block(text, body, ink, 6, leading=body_leading, indent=14)
                    for text in paragraphs)
 
+    def following_height(start: int, available: float, role: bool) -> float:
+        """Keep a section with its first role and a short role with its advice."""
+        height = first = 0
+        for pos in range(start, len(lines)):
+            raw, literal = lines[pos]
+            text = raw.strip()
+            if not text:
+                height += 2
+                continue
+            if not literal and text.startswith("#"):
+                if not first and not role and text.startswith("### "):
+                    size = sizes["subheading"]
+                    height += len(wrap(_inline_runs(text[4:])[0], size, right - left)) * size * 1.35 + 4
+                    role = True
+                    continue
+                break
+            if not literal and text.startswith("|"):
+                if first:
+                    break
+                table = []
+                while pos < len(lines) and not lines[pos][1] and lines[pos][0].strip().startswith("|"):
+                    table.append(lines[pos][0].strip())
+                    pos += 1
+                return height + table_start_height(table, available - height)
+            item = not literal and text.startswith(("- ", "* "))
+            quote = not literal and text.startswith("> ")
+            width = right - left - (13 if item else 14 if quote else 0)
+            display = raw if literal else _inline_runs(text[2:] if item or quote else text)[0]
+            block = len(wrap(display, body, width, literal)) * body_leading
+            if not first:
+                first = height + min(block, 2 * body_leading) if height + block > available else height + block
+            if not role or literal or height + block > (bottom - top) / 3:
+                return first
+            height += block + (3 if item else 6)
+        return max(first, height - 6) if first else height
+
     try:
         pdf.unlink(missing_ok=True)
         new_page()
@@ -1728,52 +1777,30 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
                 size, color, gap, options = sizes["meta"], muted, 8, {"leading": sizes["meta"] * 1.4}
             if line.startswith("#"):
                 heading_text, _ = text_and_links(value)
-                if line.startswith("## ") and cursor > top:
-                    cursor += 12
-                elif line.startswith("### ") and cursor > top:
-                    cursor += 4
-                heading_height = len(wrap(heading_text, size, right - left)) * size * 1.35
-                rule_height = 0
-                # The writer normally keeps a paragraph together. Reserve its
-                # actual height before painting the heading, or it can move to
-                # the next page alone despite the old two-line reservation.
-                following_height, blank_height = 2 * body_leading, 0
-                for next_index in range(index, len(lines)):
-                    next_line, next_literal = lines[next_index]
-                    next_line = next_line.strip()
-                    if not next_line:
-                        blank_height += 2
-                        continue
-                    if not next_literal and next_line.startswith("|"):
-                        table = []
-                        while (next_index < len(lines) and not lines[next_index][1]
-                               and lines[next_index][0].strip().startswith("|")):
-                            table.append(lines[next_index][0].strip())
-                            next_index += 1
-                        following_height = table_start_height(
-                            table, bottom - top - heading_height - gap - rule_height - blank_height)
-                    elif not next_literal and not next_line.startswith("#"):
-                        if next_line.startswith(("- ", "* ", "> ")):
-                            next_line = next_line[2:]
-                        next_text, _ = text_and_links(next_line)
-                        following_height = len(wrap(next_text, body, right - left)) * body_leading
-                    break
-                reserved = heading_height + gap + rule_height + blank_height
-                if reserved + following_height > bottom - top:
-                    following_height = 2 * body_leading  # A long first paragraph must flow.
-                if cursor + reserved + following_height > bottom:
+                if cursor > top and not after_heading:
+                    if line.startswith("## "):
+                        cursor += 12 if brief else 16
+                    elif line.startswith("### "):
+                        cursor += 4 if brief else 10
+                reserved = len(wrap(heading_text, size, right - left)) * size * 1.35 + gap
+                following = following_height(index, bottom - top - reserved, line.startswith("### "))
+                if cursor > top and cursor + reserved + following > bottom:
                     new_page()
                 slug = re.sub(r"[^\w -]", "", heading_text.lower()).replace(" ", "-")
                 duplicate = anchor_counts.get(slug, 0)
                 anchor_counts[slug] = duplicate + 1
                 anchor = f"{slug}-{duplicate}" if duplicate else slug
                 anchors[anchor] = (page.number, cursor)
-                if line.startswith("## "):
-                    outline.append([1, heading_text, page.number + 1])
+                if line.startswith(("## ", "### ")):
+                    level = 2 if outline and line.startswith("### ") else 1
+                    outline.append([level, heading_text, page.number + 1, max(top, cursor - 6)])
             if line.startswith(("- ", "* ")) and not only_a_link(value):
                 # The mark sits in the margin of its item, so wrapped lines
                 # align with the text and not with the mark.
-                if cursor + body_leading > bottom:
+                height = len(wrap(_inline_runs(value)[0], body, right - left - options["indent"])) * body_leading
+                if height > bottom - top or after_heading:
+                    height = min(height, 2 * body_leading)
+                if cursor + height > bottom:
                     new_page()
                 mark = pymupdf.TextWriter(page.rect)
                 mark.append(pymupdf.Point(left + 2, cursor + body), "•", font=font, fontsize=body)

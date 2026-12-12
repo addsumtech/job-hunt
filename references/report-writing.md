@@ -32,10 +32,8 @@ workspace. Keep font and margin measurements, render hashes and layout-check
 records in the layout review. In the client report, state the available file
 formats and how to use them when that helps the candidate.
 
-Write `report.md` independently from the checked findings, in the client's
-language. Start with whether the
-role is worth applying to, then explain the evidence that supports it, the gaps
-that change the decision, and the next actions in order. Cite useful source facts
+Write `report.md` from the checked findings in the client's language. Start
+with the decision the client came to make. Cite useful source facts
 near the claim (for example, the specific CV experience or an original posting
 link); the client does not need `JD-001` / `CV-001` in every cell. Use the same
 facts and verdict as the internal record, but ordinary language and a structure
@@ -73,10 +71,24 @@ voice, an anecdote, a number or another slogan.
 
 ## Start with the reader's decision
 
-Tell the reader what to do and why: which roles to examine first, what prevents
-a decision, or what to prepare. A heading should identify its subject without
-requiring the previous page: “北京优先考虑的三个岗位”, not “优先方向 1/2”;
-“Check sponsorship before applying”, not “Strategic considerations”.
+Write the first screen for someone who can do just one thing today. Name it,
+give the reason specific to their situation and say what could change the advice.
+Answer the question for the current mode, even in a one-paragraph chat reply.
+
+| Mode | What the reader needs first | Give them something they can use |
+|---|---|---|
+| Discover | Which opening should I contact first, and why ahead of the next one? | The original link and a specific question about the deciding condition. If none are ready, say so and identify the smallest useful next search. |
+| Assess | Should I spend time on this role? | Compare the decisive requirement with one real project. Separate a hard requirement from a preference, then explain which answer would change the decision. |
+| Apply | What can I send, and what still needs checking? | Point to the actual file and show one consequential edit in context. Keep missing experience visible. Do not imply anything was sent. |
+| Prepare | What should I practise first in the time I have? | Give one task, what a good attempt includes, and how to check it. Put the rest of the plan in order. |
+| Interview | What should I change in my next answer? | Use a specific moment from the round, a truthful revised opening and one follow-up to rehearse. Label a suggested answer as practice. |
+
+Where one answer could save hours of work, give the actual question and a
+decision for each useful answer. For example, a client needs **more than**
+30,000 in fixed monthly pay and the ad lists only total pay. “请问不含绩效和
+年终奖的税前固定月薪范围是多少？” If the maximum is 30,000, stop there. If
+the range overlaps, check the level before tailoring. Never silently round a
+strict floor into an inclusive one or assume an unstated preference.
 
 Separate three things in the explanation: what the posting or CV actually says,
 what you infer from it, and what you suggest doing. “Your CV does not describe a
@@ -391,7 +403,9 @@ First fix passages the user has identified. Then read the whole report as its
 intended reader, checking (a multi-posting report adds the two job-identity
 questions in `references/discover/multi-posting-report.md`):
 
-1. Can I find the recommendation and its reason without reading every page?
+1. After the first screen, can I do one useful thing without reading the
+   rest? Which answer or fact would change that decision? If swapping in
+   another candidate or job leaves the advice unchanged, make it specific.
 2. Does each important judgment name the relevant job requirement and what the
    supplied background does or does not establish?
 3. Can I carry out each proposed next step? Replace “加强/完善/补齐” on their own

@@ -1,69 +1,50 @@
-# AI Product Manager Career Report
+# Your next move in AI product management
 
-Search snapshot: 11 September 2026 | Mainland China, Beijing preferred | Target: fixed gross monthly salary above CNY 30,000
+11 September 2026 | Beijing first | Fixed gross pay above CNY 30,000 a month | Anonymized excerpt
 
-## 1. Where to start
+## Contact these two ByteDance teams in Beijing first
 
-Start by exploring AI evaluation and application roles in Beijing. Your user-problem analysis, AI workflows, batch evaluation and personal products overlap with this work. The CV still needs clearer evidence of the features you owned, how you worked with engineers, and what happened after release.
+Start with Enterprise AI Evaluation. You've written batch scripts and scoring rules. The team also needs a tool colleagues can use. Ask whether the priority is designing evaluations or leading the platform rollout.
 
-None of the roles disclosed fixed monthly pay. Confirm the salary requirement before investing substantial preparation time.
+Contact Office AI Evaluation next. Show how you pinpoint the step where an assistant goes wrong. Three years of relevant experience is preferred, so don't rule yourself out on tenure alone.
 
-The original search retained 48 title groups from 60 official records. Sixteen groups include a full description; 32 have list summaries only.
+## Check base pay before you build a demo
 
-| Order | Roles and preparation focus |
+None of the six listings gives monthly base pay. Here's a note you can use.
+
+> Hello, I've written batch evaluation scripts and scoring rules. What problem should the new hire solve first? Could you share the gross monthly base range, excluding bonuses?
+
+Move on if the ceiling is CNY 30,000. If the range crosses it, ask about pay at your level. If you get an annual figure, ask how much is guaranteed each month.
+
+## When to revisit the other four roles
+
+| Role and location | What to check first |
 |---|---|
-| Beijing first | Aime vertical applications; enterprise AI evaluation; office AI evaluation. Explain your product responsibilities and specific workflow or evaluation projects. |
-| Consider Shanghai | Doubao AI product. Show a real prototype, evaluation method and collaboration process; confirm whether Shanghai works for you. |
-| Platform roles need more evidence | Tencent Hunyuan API (Shenzhen / Beijing) and Lenovo data agents (Beijing). API use and evaluation are documented; enterprise platform ownership and delivery are less clear. |
+| ByteDance Aime, Beijing | Does workflow and evaluation work count towards the year of AI product experience required? |
+| ByteDance Doubao, Shanghai | If Shanghai works for you, bring a prototype and a design decision from your own product. |
+| Tencent Hunyuan API, Beijing or Shenzhen | Who owns versioning and compatibility? Your CV shows API use but leaves that question open. |
+| Lenovo AI data agents, Beijing | If you must have led a commercial data platform launch, prioritize other roles. |
 
-Public, anonymized excerpt of a historical search. The separate fictional CV demonstrates layout; its invented experience was not used for these judgments. This excerpt does not claim that every collected posting was fully reviewed.
+## One project, two different interview questions
 
-## 2. Selected role analysis
+### 1. Enterprise evaluation. Can a colleague reproduce your score?
 
-### 1. Aime vertical AI product | ByteDance | Beijing
+Choose a real failure and remove sensitive details. Put the input, expected result, actual output and reason for the score side by side. Ask a colleague unfamiliar with the project to score it independently. A disagreement shows you exactly where to clarify the rule.
 
-Relevant experience: User-problem analysis, AI workflows and evaluation are relevant. The role asks for at least one year of AI product experience; confirm whether your current responsibilities qualify.
+Your CV can say, “Wrote scripts for batch evaluations and defined scoring rules.” Add who used them and what changed after feedback only if you can give a real example. Present a new scoring exercise as a demonstration.
 
-Missing evidence: The CV does not yet show ownership of a product scenario from requirements and design through release and ongoing use.
+### 2. Office evaluation. What could be wrong with a polished answer?
 
-Preparation: Prepare a real workflow project: requirements, a process map or prototype, acceptance criteria and iteration records. Explain your own decisions.
+Try this exercise. Ask an assistant to extract owners and deadlines from meeting notes. Leave one task without an agreed date. The correct result is “unspecified”. Even a beautifully formatted table fails this check if it assigns a date.
 
-### 2. Enterprise AI evaluation | ByteDance | Beijing
+Repeat with an explicit deadline and see if the assistant misses it. Together, the two examples show how you check both invented details and omissions. Label the exercise as new work.
 
-Relevant experience: Your batch-evaluation scripts and quality standards are relevant to building evaluation into an internal product.
+## Which part of the CV changes for a product design role?
 
-Missing evidence: The CV shows evaluation practice, but not how you worked with algorithm, engineering and data teams to maintain a reusable platform.
+For Aime and Doubao, pick one workflow you actually built. Start with the user problem, show a change you made to the interface or process, then describe how you checked whether it helped. Distinguish your own decisions from work done by designers or engineers.
 
-Preparation: Show samples, scoring rules, error categories and version comparisons. Explain which findings determined the next change.
+If Tencent needs API integration, bring one failed request and explain how you traced the cause. If Lenovo accepts a demo, sketch a reporting assistant. Show who can see which data and what happens when a query fails. Keep new proposals separate from products you delivered.
 
-### 3. Office AI evaluation | ByteDance | Beijing
+## What this excerpt covers
 
-Relevant experience: Workflow design and quality evaluation support task decomposition and failure analysis. Your technical degree meets the requirement; three years of relevant experience is preferred, not mandatory.
-
-Missing evidence: The CV lacks examples of tasks for different office roles, Agent execution analysis and tests that demonstrate improvement.
-
-Preparation: Use a real office task to show inputs, tools, scoring and failure causes. Explain how you checked that a change worked.
-
-### 4. Doubao AI product | ByteDance | Shanghai
-
-Relevant experience: The role values prototypes, AI applications and evaluation, which relate to your personal products. The posting gives no explicit experience threshold.
-
-Missing evidence: Show requirements, interaction prototypes and collaboration with engineering and design through release. Confirm whether you would accept Shanghai.
-
-Preparation: Explain a real product through user needs, design trade-offs and evaluation. Prioritize relevant experience while keeping your actual responsibilities clear.
-
-### 5. Hunyuan API product | Tencent | Shenzhen / Beijing
-
-Relevant experience: Python and API practice provide a starting point for discussing model interfaces, parameters and evaluation. The role also requires enterprise platform experience.
-
-Missing evidence: The CV does not yet explain API releases, changes or compatibility management. Add a real project and your responsibilities.
-
-Preparation: Prepare API test records comparing parameters, latency, errors, output quality and cost. Ask about role level and team responsibilities.
-
-### 6. AI data-agent product | Lenovo | Beijing
-
-Relevant experience: The role turns business problems into AI data-agent features. User-problem analysis, requirements and evaluation are relevant starting points.
-
-Missing evidence: The CV does not yet establish data-platform management, commercialization or independent ownership from requirements to release.
-
-Preparation: Prepare a one-page data-query or reporting-assistant concept: users, permissions, failure handling and acceptance checks. Label a new concept as preparation work.
+The original search grouped 60 official listings into 48 roles. Sixteen groups included a full description. The other 32 had summaries only and need checking. Six roles are discussed here. The fictional CV shown alongside this report is a separate layout example.

@@ -146,8 +146,9 @@ def requirements(markdown: str) -> dict | str:
                                   "rule, no rules between rows; no boxes or card frames",
             "dates_and_alignment": "All text left-aligned at 56 pt; footer label left and "
                                    f"page number right ({style['page'].format(number='N')})",
-            "paragraph_spacing": "Body leading 1.35 x size; table rows 15.5 pt; no stacked "
-                                 "blank lines",
+            "paragraph_spacing": f"Body leading {deliver.REPORT_BODY_LEADING:g} pt, "
+                                 f"table leading {deliver.REPORT_TABLE_LEADING:g} pt, "
+                                 "no stacked blank lines",
             "content_order": "Title, any metadata and contents, then the sections in this order: "
                              + "; ".join(headings),
             "pagination_and_clipping": "Headings stay with their first block; table headers "

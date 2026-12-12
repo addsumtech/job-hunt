@@ -60,14 +60,21 @@ number of rows that leaves large blank areas.
 
 ## The consultation-report pattern
 
-When following a consultation-report example, preserve: a priority table;
-numbered key jobs with consistent “匹配依据 / 经验缺口 / 投递准备” fields; a table
-of remaining jobs and tradeoffs; numbered preparation steps; an interview
-preparation list/table; and a job directory with company, full title,
-location, reading status and usable source links. For the bundled layout, use
-the PDF bookmarks in a short report and add a linked contents list in a long
-one. Scale the rows to the actual evidence. Use the roles actually found and
-reviewed.
+Open with one named first choice and the reason to spend time on it before
+the runner-up. When a hard condition is unclear, give the reader the
+question to ask before applying. If nothing clears the client's constraints,
+say that before showing any leads. Never promote a summary, inaccessible
+listing or repost to fill a slot.
+
+Keep the priority table, numbered key jobs, remaining tradeoffs, ordered
+preparation steps, interview practice and linked directory where applicable.
+For each key job connect a real task to the client's work, explain the
+decisive gap and give an action. Use meaningful headings instead of repeating
+“匹配依据 / 经验缺口 / 投递准备” under every job unless a template requires them.
+When two roles use the same project, describe it once and show the different
+questions each team might ask. Give company, full title, location, reading
+status and usable original links in the directory. Use PDF bookmarks in
+short reports and a linked contents list in longer ones.
 
 ## Keep job identities consistent across sections
 

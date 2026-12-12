@@ -130,3 +130,32 @@ def test_a_list_item_hangs_from_its_mark(tmp_path):
         assert len({round(span['bbox'][0]) for span in lines}) == 1
         mark = next(span for span in spans(doc[0]) if span['text'].strip() == '•')
         assert mark['bbox'][0] < lines[0]['bbox'][0]
+
+
+def test_a_role_bookmark_lands_on_its_heading(tmp_path):
+    with render(tmp_path, '# Options\n\n## Roles\n\nIntro.\n\n### Analyst\n\nFirst task.') as doc:
+        toc = doc.get_toc(simple=False)
+        assert [entry[:3] for entry in toc] == [[1, 'Roles', 1], [2, 'Analyst', 1]]
+        assert abs(toc[1][3]['to'].y - doc[0].search_for('Analyst')[0].y0) < 12
+
+
+def test_short_role_and_list_marker_survive_page_breaks(tmp_path):
+    entry = ('## Roles\n\n### Project Manager\n\n'
+             + 'Fit: We can discuss how you collected requirements from users. ' * 4
+             + '\n\nFirst action: clarify the location.')
+    for count in range(19, 29):
+        opening = '# Finding a role\n\n' + 'Prior block.\n\n' * count
+        for suffix, tokens in ((entry, ['Roles', 'Project Manager', 'Fit:', 'First action']),
+                               ('- ' + 'Delivery plan and next action. ' * 10, ['•', 'Delivery'])):
+            with render(tmp_path, opening + suffix) as doc:
+                pages = [page.get_text() for page in doc]
+                assert any(all(token in text for token in tokens) for text in pages), (count, tokens)
+                assert sum(text.count(tokens[0]) for text in pages) == 1
+
+
+def test_short_chinese_ending_does_not_sit_alone(tmp_path):
+    paragraph = '请先问清两件事' * 5 + '再决定要不要投。'
+    with render(tmp_path, '# 求职建议\n\n' + paragraph) as doc:
+        text = [s['text'] for s in spans(doc[0]) if s['size'] == pytest.approx(12)]
+        assert ''.join(text) == paragraph
+        assert len(text) == 2 and len(text[-1]) >= 5
