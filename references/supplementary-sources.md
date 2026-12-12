@@ -12,7 +12,7 @@ these routes; do not reconsider the provider when one of these sources is used:
 
 | Source | Required initial route |
 |---|---|
-| WeChat public accounts (Sogou WeChat) | OpenCLI |
+| WeChat public accounts | OpenCLI — `weixin download` for article links, `weixin search` for Sogou discovery |
 | Xiaohongshu | OpenCLI |
 | Douyin | OpenCLI |
 | Toutiao | OpenCLI |
@@ -34,14 +34,35 @@ These routes do not require running every platform in every consultation.
 |---|---|---|
 | Current openings and requirements | Employer careers pages and recruitment platforms; diagnose OpenCLI first, use its verified CDP read adapter, or fall back to daily-browser CDP for the diagnosed reason | Original posting, location, requirements, pay and posting date. |
 | Employer or industry background | AnySearch public search through its HTTP API, then the original website or news article | Publisher, date and the claim supported; a snippet is not a full-page read. |
-| Recruitment announcements, referral leads and industry analysis | WeChat public accounts; anonymous Sogou WeChat search through OpenCLI after verifying its CDP adapter, or diagnosed daily-browser CDP fallback | Account name, article date and original article. Follow recruitment links to confirm the job; reposts and old announcements do not establish a current opening. |
+| Recruitment announcements, referral leads and industry analysis | WeChat public accounts through OpenCLI. Read direct links first, then search Sogou for gaps. | Account name, article date and original article. Follow recruitment links to confirm the job; reposts and old announcements do not establish a current opening. |
 | A candidate's public work or an employer's technical projects | GitHub public repositories, code, issues or PRs through `gh search` | Read the relevant original material; distinguish project activity from the candidate's personal contribution. |
 
 For China-related hiring, use WeChat when recruitment announcements or industry
 context are relevant;
 consider it explicitly during source selection rather than silently omitting it.
-A generic web search is not a substitute for an actual WeChat search. If Sogou or
-an article cannot be accessed, record that result and the scope actually read.
+
+### Read the original WeChat article
+
+Use an article URL supplied by the user or linked from a publisher, employer,
+university career bulletin or public recruitment notice. Look for those pages
+through the existing public-web route. Keep the referring page and the exact
+`mp.weixin.qq.com/s/...` or `mp.weixin.qq.com/s?...` URL. Read it directly
+before spending a query on Sogou. In a registered round with an active browser
+session, use a fresh output directory for each article:
+
+```sh
+python scripts/run_tool.py --workspace "$ws" opencli weixin download --url "$article_url" --output "$ws/raw/weixin-article-1" --download-images false -f json
+```
+
+Check the saved Markdown for the publisher, date and relevant body text.
+A download status row alone cannot establish a full read. Record an invalid
+link, missing body or image-only announcement as unread or partial. A public
+web result can lead to an article but cannot establish a Sogou search.
+
+Use `weixin search` for missing leads or when the user requests Sogou.
+Record Sogou discovery and article reads separately. Respect all source stops
+in the round, including across adapters. Never retry a blocked source under
+another name. Continue independent employer and university research.
 The bundled OpenCLI adapter tries Sogou's homepage article form once when
 the first legacy search page returns HTTP 200 with a zero-byte plain-text body.
 Stop on verification and leave the tab open in the background. A blank or
@@ -51,7 +72,7 @@ Sogou search rows may carry a `weixin.sogou.com/link?url=...` redirect. Opening 
 browser can land on WeChat's verification page
 (`mp.weixin.qq.com/mp/wappoc_appmsgcaptcha`); the reader then marks the capture
 `blocked`, hands the page to the user and stops the source. Use the article
-address only when a capture's final `url` is that `mp.weixin.qq.com/s/...` page.
+address only when a capture reaches the original WeChat article.
 Never construct one from a redirect, and report a row whose article was not
 read as an unread lead.
 
@@ -150,8 +171,8 @@ These sources supplement formal posting evidence; select only what the current
 question needs.
 
 For China recruitment, WeChat public accounts are a priority research source.
-Use the prescribed OpenCLI/Sogou WeChat route for targeted employer, graduation
-year and role queries, prioritizing official recruitment, state-owned enterprise
+Use OpenCLI to read original links and search Sogou for remaining employer,
+graduation year and role gaps. Prioritize official recruitment, state-owned enterprise
 and university career accounts. Read relevant original articles and follow their
 application links. One broad query or a few search snippets do not establish
 source coverage; record unread articles as leads, not verified opportunities.

@@ -35,7 +35,7 @@ test('OpenCLI hands a verification page to the user and only cleans completed ta
   const root=await mkdtemp(join(tmpdir(),'opencli-handoff-'));
   try {
     const {CDPBridge}=await loadBridge(root);
-    for(const [wall,direct] of [[false,false],[true,false],[true,true],['sogou-verification',false],['sogou-verification',true]]) {
+    for(const [wall,direct] of [[false,false],[true,false],[true,true],['background-verification',false],['background-verification',true]]) {
       const bridge=new CDPBridge(), calls=[];
       let closed=0;
       bridge._targetId='created-by-this-client';
@@ -54,7 +54,7 @@ test('OpenCLI hands a verification page to the user and only cleans completed ta
       if(wall) {
         const handoff=calls.find(c=>c.method==='JobHunt.handoffTarget');
         assert.equal(handoff.params.targetId,'created-by-this-client');
-        assert.equal(handoff.params.background,wall==='sogou-verification');
+        assert.equal(handoff.params.background,wall==='background-verification');
         if(handoff.params.background) assert.ok(!calls.some(c=>c.method==='Target.activateTarget'));
         if(direct) {
           if(!handoff.params.background) assert.equal(calls.find(c=>c.method==='Target.activateTarget').params.targetId,'created-by-this-client');
@@ -96,8 +96,12 @@ test('handoff detection uses visible wall text, not login links or hidden source
         document:{body:{},createTreeWalker:()=>{let read=false;return {nextNode:()=>read?null:(read=true,node)};},
           createRange:()=>({selectNodeContents:()=>{},getClientRects:()=>rendered?[{}]:[]})}};
     }
-    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('',{hostname:'www.sogou.com',pathname:'/captcha/'})),'sogou-verification');
-    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('此验证码用于确认这些请求是您的正常行为',{hostname:'weixin.sogou.com',pathname:'/weixin'})),'sogou-verification');
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('',{hostname:'www.sogou.com',pathname:'/captcha/'})),'background-verification');
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('此验证码用于确认这些请求是您的正常行为',{hostname:'weixin.sogou.com',pathname:'/weixin'})),'background-verification');
+    const article={hostname:'mp.weixin.qq.com',pathname:'/s/example'};
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('',{...article,pathname:'/mp/wappoc_appmsgcaptcha'})),'background-verification');
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('环境异常，完成验证后即可继续访问',{...article})),'background-verification');
+    assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page('环境异常监测工程师',article)),false);
     for(const text of ['请完成验证码','请按住滑块，拖动到最右边','Please\nsign\nin to continue','验证成功。正在等待网站响应']) {
       assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page(text)),true,text);
       assert.equal(runInNewContext(USER_ACTION_EXPRESSION,page(text,{hidden:true})),false);

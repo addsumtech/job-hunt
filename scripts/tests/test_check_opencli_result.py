@@ -17,6 +17,29 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 SIGNALS_FILE = REPO / "references" / "risk-control-signals.yaml"
 
 
+@pytest.mark.parametrize("status,saved,expected", [
+    ("failed — no title", "-", "transport"),
+    ("failed — no content", "-", "transport"),
+    ("invalid URL", "-", "transport"),
+    ("failed — verification required in WeChat browser page", "-", "platform_limit"),
+    ("success", "-", "transport"),
+    ("success", "articles/招聘/招聘.md", "ok"),
+])
+def test_weixin_download_checks_export_status_even_on_exit_zero(status, saved, expected):
+    rows = [{"title": "招聘", "status": status, "saved": saved}]
+    result = coc.classify("weixin", "download", 0, json.dumps(rows), "")
+    assert result["classification"] == expected
+    assert result["row_count"] == (1 if expected == "ok" else 0)
+    assert result["empty_result"] is False
+
+
+def test_weixin_article_download_and_search_have_separate_success_criteria():
+    rows = json.dumps([{"title": "招聘", "url": "https://mp.weixin.qq.com/s/example"}])
+    assert coc.classify("weixin", "search", 0, rows, "")["classification"] == "ok"
+    for payload in ("[]", rows):
+        assert coc.classify("weixin", "download", 0, payload, "")["classification"] == "transport"
+
+
 @pytest.mark.parametrize('access', ['paid_preview', 'restricted'])
 def test_nowcoder_preview_is_not_counted_as_complete_detail(access):
     rows = [{'title': 'Available excerpt', 'content': 'Preview text',

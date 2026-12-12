@@ -23,9 +23,11 @@ const CDP_SEND_TIMEOUT = 30_000;
 // link saying "Login" is not a login wall and must not retain every page.
 export const USER_ACTION_EXPRESSION = `(() => {
     const sogou = ['www.sogou.com', 'weixin.sogou.com'].includes(location.hostname);
-    if (sogou && (location.pathname === '/captcha' || location.pathname.startsWith('/captcha/')
-        || [401, 403, 429].includes(globalThis.performance?.getEntriesByType('navigation')[0]?.responseStatus))) {
-        return 'sogou-verification';
+    const wechat = location.hostname === 'mp.weixin.qq.com';
+    if ((sogou && (location.pathname === '/captcha' || location.pathname.startsWith('/captcha/')))
+        || (wechat && ['/mp/wappoc_appmsgcaptcha', '/mp/secitptpage/verify.html'].includes(location.pathname))
+        || ((sogou || wechat) && [401, 403, 429].includes(globalThis.performance?.getEntriesByType('navigation')[0]?.responseStatus))) {
+        return 'background-verification';
     }
     if (!document.body) return false;
     const parts = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -40,7 +42,8 @@ export const USER_ACTION_EXPRESSION = `(() => {
     const text = parts.join(' ').replace(/\\s+/g, ' ');
     const wall = /(?:enter|complete|solve) (?:the |this |a )?captcha|(?:verify|verifying|confirm) (?:that )?you are (?:a )?human|access denied|too many requests|please (?:sign|log) in|(?:sign|log) in (?:required|to continue|to view)|(?:请输入|请完成|请填写).{0,12}验证码|验证您是人类|访问受限|访问过于频繁|请先登[录入]|为了更好的访问体验.{0,4}请进行验证|(?:正在|请|需要).{0,8}(?:真人验证|人机验证)|验证成功.{0,4}正在等待|verification successful.{0,4}waiting for|checking your browser|認証が必要|ログインが必要|로그인이 필요|접근이 제한|人机验证|真人验证|请按住滑块|unusual traffic|需要进行其他验证|(?:您|你)所在的(?:用户组|用戶組).{0,12}(?:游客|遊客).{0,12}(?:无法|無法|不能)(?:进行|進行)此操作/i.test(text)
         || (/(^|\\.)zhipin\\.com$/.test(location.hostname) && location.pathname === '/web/passport/zp/security.html');
-    if (sogou && (wall || /此验证码用于确认|需要您协助验证|异常访问|安全验证/.test(text))) return 'sogou-verification';
+    if (sogou && (wall || /此验证码用于确认|需要您协助验证|异常访问|安全验证/.test(text))) return 'background-verification';
+    if (wechat && (wall || (/环境异常/.test(text) && /完成验证后即可继续访问|去验证/.test(text)))) return 'background-verification';
     return wall;
 })()`;
 // Memory guard for in-process capture. The 4k cap we used to apply everywhere
@@ -158,7 +161,7 @@ export class CDPBridge {
             try {
                 if (this._sessionId) {
                     const state = await this.send('Runtime.evaluate', { expression: USER_ACTION_EXPRESSION, returnByValue: true }, 3000);
-                    const background = state.result?.value === 'sogou-verification';
+                    const background = state.result?.value === 'background-verification';
                     if (state.result?.value === true || background) {
                         handedOff = true;
                         try {

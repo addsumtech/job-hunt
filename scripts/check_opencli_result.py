@@ -395,6 +395,26 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
         result["remedy"] = "exit 0 but stdout was not a JSON array"
         return result
 
+    # OpenCLI 1.8.7 returns exit 0 and a single status row even when the
+    # article URL is invalid, verification intervenes or no body was exported.
+    if site == "weixin" and command == "download":
+        row = rows[0] if len(rows) == 1 and isinstance(rows[0], dict) else {}
+        status = row.get("status")
+        if status == "failed — verification required in WeChat browser page":
+            result["classification"] = "platform_limit"
+            result["signal_id"] = "weixin-article-verification"
+            result["error_message"] = status
+            result["remedy"] = "Stop this source and keep the article unread. " + recovery_guidance()
+            return result
+        saved = row.get("saved")
+        if status != "success" or not isinstance(saved, str) or saved.strip() in ("", "-"):
+            result["classification"] = "transport"
+            result["error_message"] = f"WeChat article was not saved (status: {status!r})."
+            result["remedy"] = (
+                "Keep the link as an unread lead. Check the original publisher's "
+                "link and the captured page before claiming an article read.")
+            return result
+
     # One Xiaohongshu note is returned as field/value rows, not seven notes.
     # Normalize only this measured public-read command; search results and
     # other adapters retain their ordinary row shape.
