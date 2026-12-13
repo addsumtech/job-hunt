@@ -262,42 +262,68 @@ function extractWithPane(payloads, { paneText = '', href = 'https://www.linkedin
     });
 }
 
-test('LinkedIn search-results expands only the detail for the requested job', () => {
-    const link = { pathname: '/jobs/view/123/', innerText: 'AI Product Manager' };
-    const links = [link];
-    const pane = {
-        querySelectorAll: selector => selector === 'a[href*="/jobs/view/"]' ? links : [],
-        querySelector: () => ({ innerText: 'Acme', href: 'https://www.linkedin.com/company/acme/' }),
-        innerText: 'Acme\nAI Product Manager\nBeijing, China · 2 days ago',
-    };
-    let clicks = 0;
-    const more = { innerText: '… more', click: () => clicks++ };
-    const section = {
-        parentElement: pane, innerText: 'About the job\nFirst line … more',
-        querySelectorAll: selector => selector.includes('button') && !clicks ? [more] : [],
-    };
-    const heading = { innerText: 'About the job', parentElement: { parentElement: section } };
-    const read = () => vm.runInNewContext(linkedin().tests.buildExtractionScript('123'), {
-        URL, location: new URL('https://www.linkedin.com/jobs/search-results/?currentJobId=123'),
-        document: { body: {}, querySelector: () => null,
-            querySelectorAll: selector => selector === 'h2' ? [heading] : [] },
-    });
-    links.push({ pathname: '/jobs/view/456/' });
-    assert.equal(read(), null);
-    links.shift();
-    assert.equal(read(), null);
-    assert.equal(clicks, 0);
-    links[0] = link;
-    assert.equal(read().description, '');
-    assert.equal(clicks, 1);
-    assert.equal(read().description, '');
-    section.innerText = 'About the job\nFirst line\nBonus qualifications';
-    const row = read();
-    assert.equal(row.title, link.innerText);
-    assert.equal(row.company, 'Acme');
-    assert.equal(row.location, 'Beijing, China');
-    assert.equal(row.description, 'First line\nBonus qualifications');
+test('LinkedIn uses the full job id at the end of a view URL, including a title slug', () => {
+    const { normalizeJobUrl } = linkedin().tests;
+    const base = 'https://www.linkedin.com/jobs/';
+    const target = base + 'search/?currentJobId=123';
+    assert.equal(normalizeJobUrl(base + 'view/lead-engineer-123/?currentJobId=999'), target);
+    assert.equal(normalizeJobUrl(base + 'view/2026-graduate-123'), target);
+    for (const suffix of ['view/123oops', 'search/?currentJobId=123oops', 'view/123/456']) {
+        assert.throws(() => normalizeJobUrl(base + suffix), /job-url/);
+    }
+    const rows = [[{ jobPostingTitle: 'Engineer', '*jobPosting': 'urn:li:fsd_jobPosting:123' },
+        { entityUrn: 'urn:li:fsd_jobPosting:123', description: { text: 'Full posting' } }]];
+    const read = id => extractWithPane(rows, { href: base + 'view/lead-engineer-' + id + '/?currentJobId=123' });
+    assert.equal(read('123').description, 'Full posting');
+    assert.equal(read('999').landed_on, '999');
 });
+
+for (const [label, button, path, suffix] of [
+    ['About the job', '… more', '/jobs/view/123/', '/'],
+    ['职位简介', '… 查看更多', '/jobs/view/ai-product-manager-123/', ''],
+    ['Over de vacature', 'Meer weergeven', '/jobs/view/product-123', '/'],
+]) {
+    test('LinkedIn expands only the matching results pane: ' + label, () => {
+        const link = { pathname: path, innerText: 'AI Product Manager' };
+        const links = [link];
+        const pane = {
+            querySelectorAll: selector => selector === 'a[href*="/jobs/view/"]' ? links : [],
+            querySelector: () => ({ innerText: 'Acme', href: 'https://www.linkedin.com/company/acme/' }),
+            innerText: 'Acme\nAI Product Manager\nBeijing, China · 2 days ago',
+        };
+        let clicks = 0;
+        const more = { innerText: button, click: () => clicks++ };
+        const section = {
+            parentElement: pane, innerText: label + '\nFirst line … ' + button.replace(/^… /, ''),
+            querySelectorAll: selector => selector.includes('button') && !clicks ? [more] : [],
+        };
+        const heading = { innerText: label, parentElement: { parentElement: section } };
+        const partial = { textContent: JSON.stringify({ included: [
+            { jobPostingTitle: 'AI Product Manager', '*jobPosting': 'urn:li:fsd_jobPosting:123' },
+        ] }) };
+        const read = () => vm.runInNewContext(linkedin().tests.buildExtractionScript('123'), {
+            URL, location: new URL('https://www.linkedin.com/jobs/search-results' + suffix + '?currentJobId=123'),
+            document: { body: {}, querySelector: () => null,
+                querySelectorAll: selector => selector === 'h2' ? [heading]
+                    : suffix === '' && selector === 'code[id^="bpr-guid-"]' ? [partial] : [] },
+        });
+        links.push({ pathname: '/jobs/view/ai-product-manager-1230/' });
+        assert.equal(read(), null);
+        links.shift();
+        assert.equal(read(), null);
+        assert.equal(clicks, 0);
+        links[0] = link;
+        assert.equal(read().description, '');
+        assert.equal(clicks, 1);
+        assert.equal(read().description, '');
+        section.innerText = label + '\nFirst line\nBonus qualifications';
+        const row = read();
+        assert.equal(row.title, link.innerText);
+        assert.equal(row.company, 'Acme');
+        assert.equal(row.location, 'Beijing, China');
+        assert.equal(row.description, 'First line\nBonus qualifications');
+    });
+}
 
 test('a stale detail pane cannot supply the requested job description', () => {
     // The requested job's top card is present but its description has not loaded.
