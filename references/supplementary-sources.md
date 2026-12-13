@@ -63,16 +63,23 @@ Stop at login, verification or restricted content. A search hit alone is a lead.
   that video's own audio without starting foreground playback. Match timestamps
   to subtitles or listen back before relying on a detail. Check names, figures
   and any stray words over music or silence. Record the portion checked and
-  whether it was heard, transcribed or only seen in frames. If playback is
-  unavailable, report caption-only coverage. Treat a creator's interview
-  account as a practice prompt, never as proof of the employer's current policy.
+  whether it was heard, transcribed or only seen in frames. A timed chapter
+  outline is a summary. If playback is unavailable, say which caption or
+  chapter you could read and leave the footage and audio unverified. A media
+  request returning 403 does not establish a missing login or CAPTCHA.
+  Follow [user recovery](user-recovery.md) before further reads.
+  Treat a creator's interview account as a practice prompt, never as proof
+  of the employer's current policy.
 - **Toutiao** — OpenCLI 1.8.7 lacks a public keyword and article reader.
   Record that limitation and use the daily-browser fallback above. Choose
-  资讯 on `so.toutiao.com` (`pd=information`), follow the result's actual
-  title link (`.l-card a.l-card-title`), then verify the final
-  `www.toutiao.com/article/<id>/` and headline. Read the visible `article`
-  body separately from recommendations and comments. Attribute external
-  redirects to their actual publisher. Avoid creator management commands.
+  资讯 on `so.toutiao.com` (`pd=information`). Pass the actual title link
+  (`.l-card a.l-card-title`) as `--url` to the built-in reader. For an app
+  redirect through `article.zlink.toutiao.com`, it opens the supplied
+  `h5_url` and checks the final `www.toutiao.com/article/<id>/` against the
+  linked article ID. Verify the headline too. A store page is a failed read.
+  Read the visible `article` body separately from recommendations and comments.
+  Attribute external redirects to their actual publisher. Avoid creator
+  management commands.
 
 ### Read the original WeChat article
 

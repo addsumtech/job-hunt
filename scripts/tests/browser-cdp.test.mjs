@@ -174,6 +174,48 @@ for (const timedOut of [false, true]) {
   });
 }
 
+function toutiaoResult(web, host='article.zlink.toutiao.com') {
+  const link = new URL('https://' + host + '/J4dQM');
+  link.searchParams.set('h5_url', web);
+  return 'https://so.toutiao.com/search/jump?url=' + encodeURIComponent(link.href);
+}
+
+test('Toutiao opens the supplied web article without following the app redirect', async()=>{
+  const web='https://toutiao.com/group/1234567890123456789/?source=search&utm_medium=web';
+  const url=toutiaoResult(web);
+  const pageUrl='https://www.toutiao.com/article/1234567890123456789/';
+  const {Socket,commands}=fixture({pageUrl});
+  const result=await capture({endpoint:'ws://localhost/devtools/browser/test',url,settleMs:0,WebSocketImpl:Socket});
+  assert.deepEqual(commands.filter(c=>c.method==='Page.navigate').map(c=>c.params.url),[web]);
+  assert.equal(result.requested_url,url);
+  assert.equal(result.url,pageUrl);
+  assert.equal(result.navigation_error,undefined);
+});
+
+test('Toutiao keeps refusals and rejects a store page or a different article as evidence', async()=>{
+  const url=toutiaoResult('https://toutiao.com/group/123456/');
+  for(const pageUrl of ['https://apps.apple.com/cn/app/123456','https://www.toutiao.com/article/1234567/']){
+    const {Socket}=fixture({pageUrl});
+    const result=await capture({endpoint:'ws://localhost/devtools/browser/test',url,settleMs:0,WebSocketImpl:Socket});
+    assert.match(result.navigation_error?.message || '',/Toutiao/);
+  }
+  const {Socket}=fixture({status:403,pageUrl:'https://www.toutiao.com/verify/'});
+  const blocked=await capture({endpoint:'ws://localhost/devtools/browser/test',url,settleMs:0,WebSocketImpl:Socket});
+  assert.equal(blocked.handoff.kept_open,true);
+  assert.equal(blocked.navigation_error,undefined);
+});
+
+test('ordinary search links and unrelated nested URLs keep their original destinations', async()=>{
+  const web='https://toutiao.com/group/123456/';
+  for(const url of [toutiaoResult(web,'another.example'),toutiaoResult(web).replace('so.toutiao.com','other.example'),
+    toutiaoResult('https://other.example/group/123456/'),toutiaoResult('https://toutiao.com/settings/'),
+    toutiaoResult('https://name@toutiao.com/group/123456/'),'https://so.toutiao.com/search/jump?url=invalid']){
+    const {Socket,commands}=fixture();
+    await capture({endpoint:'ws://localhost/devtools/browser/test',url,settleMs:0,WebSocketImpl:Socket});
+    assert.equal(commands.find(c=>c.method==='Page.navigate').params.url,url);
+  }
+});
+
 test('a navigation failure still closes the created tab',async()=>{
   const {Socket,commands,target}=fixture({navigationError:true});
   await assert.rejects(capture({endpoint:'ws://127.0.0.1:9222/devtools/browser/test',url:'https://example.com/',settleMs:0,WebSocketImpl:Socket}),/Navigation failed/);

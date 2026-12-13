@@ -276,6 +276,19 @@ export function clickExpression(text, selector = '') {
   })()`;
 }
 
+// A Toutiao 资讯 title can send desktop readers to the App Store. The same
+// result carries its original web article. Never guess a URL from a title.
+function toutiaoArticle(result) {
+  if (result.origin !== 'https://so.toutiao.com' || result.pathname !== '/search/jump') return null;
+  const link = URL.parse(result.searchParams.get('url'));
+  if (link?.origin !== 'https://article.zlink.toutiao.com' || link.username || link.password) return null;
+  const web = URL.parse(link.searchParams.get('h5_url'));
+  if (!web || web.username || web.password ||
+      !['https://toutiao.com', 'https://www.toutiao.com'].includes(web.origin)) return null;
+  const id = /^\/(?:group|article)\/(\d+)\/?$/.exec(web.pathname)?.[1];
+  return id ? {id, url:web.href} : null;
+}
+
 export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000, waitStagesMs = [timeoutMs, timeoutMs * 2, timeoutMs * 4], waitForText = '', revealSelector = '', clickText = '', clickSelector = '', inspectText = '', steps = [], budget = null, WebSocketImpl = globalThis.WebSocket}) {
   if (clickSelector && !clickText) throw Error('--click-selector requires --click-text');
   if (!Array.isArray(steps) || steps.length > 8 || steps.some(step =>
@@ -323,7 +336,8 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
     ({sessionId} = await send('Target.attachToTarget', {targetId, flatten:true}));
     if (!sessionId) throw Error('CDP did not attach the task-owned tab');
     await send('Page.enable');await send('Network.enable');
-    const navigation = await send('Page.navigate', {url});
+    const article = toutiaoArticle(targetUrl);
+    const navigation = await send('Page.navigate', {url:article?.url ?? url});
     frameId = navigation.frameId;
     if (navigation.errorText) throw Error(`Navigation failed: ${navigation.errorText}`);
     let ready = false, refused = false;
@@ -490,6 +504,11 @@ export async function capture({endpoint, url, settleMs = 1500, timeoutMs = 15000
         await send('Target.detachFromTarget', {sessionId}, null);
       }
       snapshot.handoff = {required:true,targetId,kept_open:true,reason:'user_action_required'};
+    } else if (article && !snapshot.navigation_error) {
+      const finalId = /^https:\/\/www\.toutiao\.com\/article\/(\d+)\/?(?:[?#]|$)/.exec(snapshot.url)?.[1];
+      if (finalId !== article.id) {
+        snapshot.navigation_error = {step:0,message:'Toutiao did not open the requested article'};
+      }
     }
     return snapshot;
   } finally {
