@@ -312,6 +312,42 @@ def test_directory_checks_each_link_against_its_own_company_and_job(tmp_path, st
         assert "posting link" in " ".join(gate.inspect(ws))
 
 
+@pytest.mark.parametrize("employer,posting", [
+    ("公司", "职位原文"), ("Company", "Job posting"), ("会社", "求人原文"),
+    ("회사", "채용 공고 원문"), ("Empresa", "Oferta original"),
+    ("Werkgever", "Originele vacature"), ("Arbeitgeber", "Originalanzeige"),
+    ("Entreprise", "Offre originale"),
+])
+def test_opening_comparison_links_the_job_it_names_even_with_a_correct_directory(employer, posting):
+    # One employer, two openings. A correct URL list below cannot rescue a
+    # wrong (or inert) first click in the comparison at the top.
+    one, two = "https://example.com/jobs/1001", "https://example.com/jobs/1002"
+    roles = [("Acme", "Analyst", one), ("Acme", "Intern", two)]
+    directory = ("\n| Company | Role | Link |\n|---|---|---|\n"
+                 f"| Acme | Analyst | [View]({one}) |\n| Acme | Intern | [View]({two}) |\n")
+    opening = (f"| {employer} | {posting} | Next step |\n|---|---|---|\n"
+               f"| Acme | [Analyst]({one}) | Ask about shifts |\n"
+               f"| Acme | [Intern]({two}) | Skip |\n")
+    gate._check_directory(opening + directory, roles)
+    for broken in (opening.replace(one, two),
+                   opening.replace(f"[Analyst]({one})", "Analyst"),
+                   opening.replace(f"[Analyst]({one})", f"Ana[lyst]({one})"),
+                   opening.replace(f"[Analyst]({one}) | Ask", f"Analyst | [Ask]({one})")):
+        with pytest.raises(ValueError, match="posting link"):
+            gate._check_directory(broken + directory, roles)
+
+
+def test_comparison_preserves_a_separate_link_column_and_linkless_leads():
+    url = "https://example.com/jobs/1001"
+    report = ("| Company | Job posting | Link |\n|---|---|---|\n"
+              f"| Acme | Analyst | [View]({url}) |\n"
+              "| Contoso | Intern | Individual link unavailable |\n")
+    gate._check_directory(report, [("Acme", "Analyst", url), ("Contoso", "Intern", None)])
+    linkless = ("| Company | Job posting | Note |\n|---|---|---|\n"
+                "| Contoso | Intern | Individual link unavailable |\n")
+    gate._check_directory(linkless, [("Contoso", "Intern", None)])
+
+
 def test_linkless_card_cannot_borrow_a_different_employers_link(tmp_path):
     ws, data = build(tmp_path)
     url = "https://www.linkedin.com/jobs/search-results/?currentJobId=1234567"

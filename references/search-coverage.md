@@ -171,8 +171,12 @@ For a linkless LinkedIn card, show its full title and company with an explicit
 identifies the selected detail only. Save an adapter's own posting URL with
 the card in the registered capture when available. Company/title tables are
 checked one row at a time, even when all URLs occur elsewhere in the report.
-Never
-use another code for a relevant posting merely to shorten the report. Keep a
+In a compact comparison with a linked title column (`职位原文`, `Job posting`,
+`求人原文`, `채용 공고 원문`, `Oferta original`, `Originele vacature`,
+`Originalanzeige`, `Offre originale`), link the full title to that employer's
+captured posting. Keep linkless leads outside the linked column.
+
+Never use another code for a relevant posting merely to shorten the report. Keep a
 closed role or explicit demand for payment before applying or starting out of
 the client directory, including its link. Quote the notice or demand from that
 posting in private. A warning against fees is not a request for payment. Quotes must

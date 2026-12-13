@@ -77,7 +77,7 @@ Answer the question for the current mode, even in a one-paragraph chat reply.
 
 | Mode | What the reader needs first | Give them something they can use |
 |---|---|---|
-| Discover | Which opening should I contact first, and why ahead of the next one? | The original link and a specific question about the deciding condition. If none are ready, say so and identify the smallest useful next search. |
+| Discover | Which employer and role are worth my time? Apply now, ask first or skip? | Put the job link beside the choice. Name the condition that would change it and the experience to lead with if applying. If none qualify, give the next useful search. |
 | Assess | Should I spend time on this role? | Compare the decisive requirement with one real project. Separate a hard requirement from a preference, then explain which answer would change the decision. |
 | Apply | What can I send, and what still needs checking? | Point to the actual file and show one consequential edit in context. Keep missing experience visible. Do not imply anything was sent. |
 | Prepare | What should I practise first in the time I have? | Give one task, what a good attempt includes, and how to check it. Put the rest of the plan in order. |
@@ -109,9 +109,10 @@ On a follow-up, read the last delivered advice for this person and role.
 Keep the minimum context needed to use the new file on its own. Carry a
 decisive unresolved condition forward in one line, say what changed and
 spend the rest on this stage's decision. Keep comparison in discovery,
-the employer question and decision branches in assessment, file choices
-and edits in application advice, and actual answers and the next drill in
-the debrief. Do not repeat the same demonstration or checklist across them.
+expand the decisive question and possible answers in assessment, show file
+choices and edits in application advice, and use actual answers for the next
+drill in the debrief. A reader should not have to open a second document to
+know what to do first. Avoid repeating the entire checklist across files.
 
 Separate three things in the explanation: what the posting or CV actually says,
 what you infer from it, and what you suggest doing. “Your CV does not describe a

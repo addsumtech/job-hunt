@@ -42,9 +42,10 @@ report combines unique roles across those verified rounds, explains priorities
 and tradeoffs, gives concrete application actions and role-specific interview
 preparation. A complete report contains detail-reviewed postings; a genuinely
 unavailable detail can remain only as an explicitly unresolved lead with a
-captured access failure and a visible reason. Unattempted cards belong in the
-research workspace, not a finished report. An explicitly requested preliminary
-shortlist may include them; record the user request as described below.
+captured access failure and a visible reason. Keep unread cards out of the
+recommendations. Show required `not_selected` links separately as summaries
+when only a card was read. An explicitly requested preliminary shortlist may
+include cards; record the user request as described below.
 Undisclosed or overlapping salary ranges are confirmation items, not proof that
 a pay floor is satisfied. Do not create a tailored CV for every lead by default.
 
@@ -952,7 +953,10 @@ then `python3 scripts/deliver.py --workspace <ws>` last. Use the delivery folder
 printed by the command.
 **Discover reports also read `references/discover/multi-posting-report.md`** before
 drafting: the job directory, city/ID grouping, company grouping and job identities
-across sections. An existing CV is source material and is not redelivered unless the
+across sections. Before scrolling, the applicant should see which employer and
+opening to choose, a direct link, whether to apply or ask first, and how to
+proceed. If none qualify, say so and give a useful alternative.
+An existing CV is source material and is not redelivered unless the
 user asks (`--include-applications`). For several rounds of one
 consultation pass the same `--to <consultation-folder>`; a later round lands in its own
 subfolder there instead of overwriting the first. If `deliver.py` refuses

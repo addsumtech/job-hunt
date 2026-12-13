@@ -290,9 +290,15 @@ def _check_directory(report, postings):
             linked.add(identity)
 
     employer = {"公司", "企业", "单位", "雇主", "公司名称", "company", "employer", "empresa",
-                "会社", "企業", "회사", "기업", "werkgever"}
+                "会社", "企業", "회사", "기업", "werkgever", "bedrijf", "arbeitgeber", "unternehmen",
+                "entreprise", "employeur"}
+    # In a short comparison the full title is the link. A link in an
+    # adjacent action or later directory cannot replace that first click.
+    linked_title = {"职位原文", "岗位原文", "job posting", "求人原文", "채용 공고 원문",
+                    "oferta original", "originele vacature", "originalanzeige", "offre originale"}
     position = {"岗位", "职位", "岗位名称", "职位名称", "role", "position", "job", "job title", "title",
-                "puesto", "職種", "求人", "직무", "포지션", "functie"}
+                "puesto", "職種", "求人", "직무", "포지션", "functie", *linked_title}
+    link_column = {"原文", "链接", "职位链接", "link", "url", "enlace", "링크", "リンク", "lien"}
     header = columns = None
     for line, literal in _report_lines(report):
         if literal or "|" not in line:
@@ -312,9 +318,13 @@ def _check_directory(report, postings):
             raise ValueError("incomplete company and title in posting link table")
         company, title = (plain(cells[index]) for index in columns)
         urls = clickable_urls(line)
-        if not urls and (company, title) in linked and any(
-                field in {"原文", "链接", "职位链接", "link", "url", "enlace", "링크", "リンク"} for field in names):
-            raise ValueError(f"missing posting link on the row for {company} / {title}")
+        if link_column.intersection(names):
+            if not urls and (company, title) in linked:
+                raise ValueError(f"missing posting link on the row for {company} / {title}")
+        elif names[columns[1]] in linked_title and (company, title) in linked:
+            cell = cells[columns[1]].replace("**", "").strip()
+            if not _MD_LINK.fullmatch(cell) or not clickable_urls(cell):
+                raise ValueError(f"missing posting link on the full title for {company} / {title}")
         for url in urls:
             identities = targets.get(_directory_key(url), ())
             if not any(title == role and (not org or company == org or company.endswith(f"({org})"))
