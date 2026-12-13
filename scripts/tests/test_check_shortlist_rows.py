@@ -585,3 +585,21 @@ def test_reposts_do_not_inflate_the_count_or_merge_distinct_openings(tmp_path):
     assert not repeated(url=first["url"] + "#/jobs/abc")
     assert not repeated(title="Another role on the same campus page")
     assert not repeated(location="上海")
+
+
+@pytest.mark.parametrize("direct,search", [
+    ("https://www.linkedin.com/jobs/view/123456/",
+     "https://www.linkedin.com/jobs/search-results/?currentJobId=123456&keywords=analyst"),
+    ("https://linkedin.com/jobs/view/analyst-at-acme-123456", "https://www.linkedin.com/jobs/view/123456"),
+    ("https://jobs.51job.com/beijing/123456.html",
+     "https://jobs.51job.com/beijing/123456.html?s=sou_sou_soulb&t=0_0&req=abc"),
+])
+def test_reposts_from_different_boards_keep_one_copy_of_the_same_destination(tmp_path, direct, search):
+    workspace = fx.build_workspace(tmp_path)
+    first = dict(fx.load_shortlist(workspace)["rows"][0], url=direct)
+    second = dict(first, source_site="other", source_id="repost", id="other-repost", url=search)
+    captures = cs.load_raw_texts(workspace)
+    for url, expected in [(search, True), (search.replace("123456", "123457"), False)]:
+        rows = [first, dict(second, url=url)]
+        assert any(f.startswith("DUPLICATE_POSTING:") for f in
+                   cs.check_rows({"rows": rows}, captures)) == expected

@@ -394,17 +394,37 @@ def _check_provenance(label, row, site, raw_texts):
     return findings
 
 
+def linkedin_posting_id(url):
+    """Return the selected job, including LinkedIn's human-readable view URLs."""
+    if url.netloc.lower().removeprefix("www.") != "linkedin.com":
+        return None
+    if url.path.rstrip("/") in ("/jobs/search", "/jobs/search-results"):
+        job = next((v for k, v in parse_qsl(url.query, keep_blank_values=True) if k == "currentJobId"), "")
+        return job if job.isascii() and job.isdecimal() else None
+    match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?([0-9]+)/?", url.path)
+    return match[1] if match else None
+
+
 def posting_url_key(value):
-    """Only discard known tracking tags. Queries and fragments can identify jobs."""
+    """Compare posting destinations across captures, shortlist rows and reports."""
     try:
         url = urlsplit(str(value or "").strip())
     except ValueError:
         return None
     if not url.netloc:
         return None
-    query = tuple(sorted((k, v) for k, v in parse_qsl(url.query, keep_blank_values=True)
-                         if not k.lower().startswith("utm_") and k.lower() not in ("trackingid", "gclid")))
-    return url.netloc.lower(), url.path, query, url.fragment
+    host = url.netloc.lower()
+    if job := linkedin_posting_id(url):
+        return "linkedin", job
+    # Only the known referral parameters are disposable. Other queries and
+    # fragments can identify different openings on the same page.
+    tracking = {"trackingid", "gclid"}
+    if host == "jobs.51job.com" and re.search(r"/\d+\.html$", url.path):
+        tracking.update(("s", "t", "req", "source"))
+    params = parse_qsl(url.query, keep_blank_values=True)
+    query = tuple(sorted((k, v) for k, v in params if not k.lower().startswith("utm_")
+                         and k.lower() not in tracking and (k.lower(), v.lower()) != ("src", "linkedin")))
+    return host, url.path, query, url.fragment
 
 
 def check_rows(shortlist, raw_texts):

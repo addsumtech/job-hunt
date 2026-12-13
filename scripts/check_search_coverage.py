@@ -22,7 +22,7 @@ import journal
 import browser_budget
 from check_candidate_match import _quote_in_capture, _safe_path
 from check_opencli_result import IDENTITY_FIELD
-from check_shortlist import _contains_source_id, posting_url_key
+from check_shortlist import _contains_source_id, linkedin_posting_id, posting_url_key
 from record_browser_capture import read_retrieval_calls, validate_record, STOP_CLASSES
 from search_capture import ACTION as SEARCH_ACTION, validate_record as validate_search
 
@@ -185,8 +185,12 @@ def _url_ids(url):
     # WeChat's /s? links identify articles by the query, never by "s".
     if parts.hostname == "mp.weixin.qq.com" and parts.path == "/s":
         return []
-    query = parse_qs(parts.query)
-    ids = [query[p][0].strip() for p in URL_ID_PARAMS if query.get(p) and query[p][0].strip()]
+    if job := linkedin_posting_id(parts):
+        # A view URL can retain a different selection in its query string.
+        ids = [job]
+    else:
+        query = parse_qs(parts.query)
+        ids = [query[p][0].strip() for p in URL_ID_PARAMS if query.get(p) and query[p][0].strip()]
     segments = [seg for part in parts.path.split("/") if (seg := _PAGE_SUFFIX.sub("", part))]
     if segments and segments[-1].casefold() not in GENERIC_SEGMENTS:
         # The last segment names the posting: a numeric id, or the title slug
@@ -252,25 +256,6 @@ def _card_employer(row):
     return ""
 
 
-def _directory_key(value):
-    """Match source tracking variants without treating a shared search URL as a job."""
-    key = posting_url_key(value)
-    if not key:
-        return None
-    host, path, query, fragment = key
-    if host.removeprefix("www.") == "linkedin.com":
-        if path.rstrip("/") in ("/jobs/search", "/jobs/search-results"):
-            job = dict(query).get("currentJobId")
-            if job and job.isdecimal():
-                return ("linkedin", job)
-        match = re.fullmatch(r"/jobs/view/(?:[^/]+-)?(\d+)/?", path)
-        if match:
-            return ("linkedin", match[1])
-    if host == "jobs.51job.com" and path.endswith(".html"):
-        return host, path
-    return key
-
-
 def _check_directory(report, postings):
     """Check each company/title/link association. A global URL set misses swapped links."""
     if "|" not in report:
@@ -283,11 +268,17 @@ def _check_directory(report, postings):
 
     targets = {}
     linked = set()
+    linkless = set()
     for company, title, url in postings:
-        if title and (key := _directory_key(url)):
-            identity = (plain(company), plain(title))
+        if not title:
+            continue
+        identity = (plain(company), plain(title))
+        if key := posting_url_key(url):
             targets.setdefault(key, set()).add(identity)
             linked.add(identity)
+        else:
+            linkless.add(identity)
+    known = linked | linkless
 
     employer = {"公司", "企业", "单位", "雇主", "公司名称", "company", "employer", "empresa",
                 "会社", "企業", "회사", "기업", "werkgever", "bedrijf", "arbeitgeber", "unternehmen",
@@ -297,7 +288,7 @@ def _check_directory(report, postings):
     linked_title = {"职位原文", "岗位原文", "job posting", "求人原文", "채용 공고 원문",
                     "oferta original", "originele vacature", "originalanzeige", "offre originale"}
     position = {"岗位", "职位", "岗位名称", "职位名称", "role", "position", "job", "job title", "title",
-                "puesto", "職種", "求人", "직무", "포지션", "functie", *linked_title}
+                "puesto", "職種", "求人", "직무", "포지션", "functie", "stelle", "poste"}
     link_column = {"原文", "链接", "职位链接", "link", "url", "enlace", "링크", "リンク", "lien"}
     header = columns = None
     for line, literal in _report_lines(report):
@@ -311,26 +302,42 @@ def _check_directory(report, postings):
             continue
         if columns is None:
             names = [plain(cell) for cell in cells]
-            header = next(((i, j) for i, name in enumerate(names) if name in employer
-                           for j, field in enumerate(names) if field in position), None)
+            # When both 职位 and 职位原文 occur, the latter is a separate
+            # link column, regardless of their order.
+            header = next(((i, j) for kind in (position, linked_title)
+                           for i, name in enumerate(names) if name in employer
+                           for j, field in enumerate(names) if field in kind), None)
             continue
         if len(cells) <= max(columns):
             raise ValueError("incomplete company and title in posting link table")
         company, title = (plain(cells[index]) for index in columns)
-        urls = clickable_urls(line)
-        if link_column.intersection(names):
-            if not urls and (company, title) in linked:
+        identities = {(company, title)}
+        if not identities & known and (alias := re.fullmatch(r"(.+?)\s*\((.+)\)", company)):
+            identities.update((name, title) for name in alias.groups())
+        # A card without a company can supply a missing name, but it cannot
+        # replace a known employer's own posting or its linkless card.
+        if not identities & known:
+            identities.add(("", title))
+        needs_link = bool(identities & linked)
+        link_fields = link_column if names[columns[1]] in linked_title else link_column | linked_title
+        if link_fields.intersection(names):
+            if needs_link and not any(clickable_urls(cell) for name, cell in zip(names, cells)
+                                      if name in link_fields):
                 raise ValueError(f"missing posting link on the row for {company} / {title}")
-        elif names[columns[1]] in linked_title and (company, title) in linked:
+        elif names[columns[1]] in linked_title and needs_link:
             cell = cells[columns[1]].replace("**", "").strip()
             if not _MD_LINK.fullmatch(cell) or not clickable_urls(cell):
                 raise ValueError(f"missing posting link on the full title for {company} / {title}")
-        for url in urls:
-            identities = targets.get(_directory_key(url), ())
-            if not any(title == role and (not org or company == org or company.endswith(f"({org})"))
-                       for org, role in identities):
-                raise ValueError(f"posting link does not match the captured company and title: "
-                                 f"{company} / {title} — {url}")
+        for index, cell in enumerate(cells):
+            for url in clickable_urls(cell):
+                jobs = targets.get(posting_url_key(url), set())
+                # The company name may link to its homepage. A known posting
+                # in that cell still has to belong to the displayed employer.
+                if index == columns[0] and not jobs:
+                    continue
+                if not jobs & identities:
+                    raise ValueError(f"posting link does not match the captured company and title: "
+                                     f"{company} / {title} — {url}")
 
 
 def inspect(workspace):
@@ -356,6 +363,9 @@ def _inspect(workspace):
     plan = _plan(data.get("plan"))
     entries = _registrations(workspace, plan)
     report = (workspace / "report.md").read_text(encoding="utf-8")
+    from deliver import _MD_CODE, _MD_LINK, _report_lines, clickable_urls
+    prose = "\n".join(_MD_CODE.sub("", line) for line, literal in _report_lines(report) if not literal)
+    visible = _MD_LINK.sub(r"\1", prose)
     rounds = config.get("rounds") if collection.exists() else [{"workspace": "."}]
     if not isinstance(rounds, list) or not rounds:
         raise ValueError("search coverage requires nonempty rounds")
@@ -447,7 +457,7 @@ def _inspect(workspace):
         return matches[-1], text
 
     def blocked(item, call):
-        if not _nonempty(item.get("reason")) or item["reason"] not in report:
+        if not _nonempty(item.get("reason")) or item["reason"] not in visible:
             raise ValueError("blocked coverage needs its reason visible in report.md")
         if not (call.get("classification") in STOP_CLASSES or
                 (call.get("classification") == "transport" and type(call.get("exit_code")) is int
@@ -471,7 +481,10 @@ def _inspect(workspace):
         call, _ = evidence(item.get("evidence"), source["site"])
         if source["method"] == "article":
             planned = direction["query_by_source"][source["id"]]
-            if call.get("command") != "search" or _wechat_query(call) != planned:
+            # A site refusal stops every registered direction. It can explain
+            # a block, never a successful search or a different query's timeout.
+            site_stop = status == "blocked" and call.get("classification") in STOP_CLASSES
+            if not site_stop and (call.get("command") != "search" or _wechat_query(call) != planned):
                 raise ValueError("WeChat fallback requires the registered search query")
             registration = next(e for e in entries if direction["id"] in
                                 wechat_fallback_queries(e["plan"], source["id"]))
@@ -511,11 +524,11 @@ def _inspect(workspace):
         for _, _, row in values:
             for spelling in _lead_ids(row):
                 spellings.setdefault((key[0], spelling), key)
-    report_ids = set()
-    report_links = set()
-    for url in _URL.findall(report):
-        report_ids.update([url, *_url_ids(url)])
-        report_links.add(posting_url_key(url))
+    # Accept literal URLs in prose. In a Markdown link only the destination
+    # counts, even when its visible label looks like another URL.
+    urls = clickable_urls(report)
+    urls.update(url.rstrip(".,;。，；") for url in _URL.findall(_MD_LINK.sub("", prose)))
+    report_links = {key for url in urls if (key := posting_url_key(url))}
     directory = [(row.get("company"), row.get("title"), row.get("url"))
                  for rows in retained.values() for row in rows]
     seen = set()
@@ -567,12 +580,12 @@ def _inspect(workspace):
                 if item["reason_code"] == "not_selected":
                     directory.extend((row.get("company"), title, row.get("url"))
                                      for _, title, row in observed[key])
-                # Visible means its posting link (any spelling of its id, so a
-                # tracking query does not matter) or the card's title and employer together.
+                # A bare id or a shared date in the path can belong to another
+                # employer. Compare the same destinations used by the directory.
                 if item["reason_code"] == "not_selected" and not any(
-                        any(i in report_ids for i in _lead_ids(row) if len(i) >= 4)
+                        (row.get("url") and posting_url_key(row["url"]) in report_links)
                         or (not row.get("url") and title and any(
-                            title in line and _card_employer(row) in line.casefold() for line in report.splitlines()))
+                            title in line and _card_employer(row) in line.casefold() for line in visible.splitlines()))
                         for _, title, row in observed[key]):
                     raise ValueError("not_selected lead must stay visible in report.md: "
                                      f"list {key[0]}/{key[1]} with its posting link or linkless title and employer")

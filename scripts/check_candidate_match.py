@@ -176,13 +176,14 @@ def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
 
 def _posting_entries(data, row):
     """Keep a sibling's status and requirements out of the selected posting."""
-    from check_search_coverage import _directory_key, _lead_ids
+    from check_search_coverage import _lead_ids
+    from check_shortlist import posting_url_key
 
     entries = data.get("rows", [data]) if isinstance(data, dict) else data
     if not isinstance(entries, list):
         return []
     source_id = str(row.get("source_id") or "").strip()
-    url_key = _directory_key(row.get("url"))
+    url_key = posting_url_key(row.get("url"))
     selected = []
     for entry in entries:
         if not isinstance(entry, dict):
@@ -196,7 +197,7 @@ def _posting_entries(data, row):
         # A browser snapshot may have redirected. Its requested URL and
         # journaled retrieval still identify the single captured page.
         single_page = len(entries) == 1 and ("requested_url" in entry or not ids)
-        if single_page or source_id in ids or (url_key and url_key == _directory_key(entry.get("url"))):
+        if single_page or source_id in ids or (url_key and url_key == posting_url_key(entry.get("url"))):
             selected.append({k: _RELATED.split(v, maxsplit=1)[0] if isinstance(v, str) else v
                              for k, v in entry.items()
                              if k not in ("relatedJobs", "similarJobs", "recommendedJobs")})

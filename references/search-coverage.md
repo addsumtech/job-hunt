@@ -83,9 +83,12 @@ Keep all earlier entries. Register the extension with `--record-plan` at the
 owner and the reading round before the Sogou read. Only this added pair
 requires another check (`source: articles`, `direction: data_pm`). Use the
 exact query as the first positional argument to `weixin search`. Preserve
-the original checks and record a disposition for each new lead. A download
-cannot close the search check. After a challenge, keep the same query in
-the linked resume round and reference its fresh evidence at the owner.
+the original checks and record a disposition for each new lead. Only the
+exact registered search can count as done. A site-wide refusal during a
+download or search can explain why other already registered WeChat searches
+are blocked. Show the limitation to the reader. A timeout on one query
+cannot stand in for a different one. After verification, keep the same
+queries in the linked resume round and cite its fresh results at the owner.
 
 When the same direction needs different search terms on different sources, keep
 the ordinary `query` as the default and preregister overrides by **source id**:

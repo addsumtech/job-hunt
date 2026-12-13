@@ -142,6 +142,43 @@ def test_wechat_fallback_only_for_gap_keeps_existing_coverage(tmp_path):
         gate.record_plan(ws)
 
 
+@pytest.mark.parametrize("command", ["search", "download"])
+def test_wechat_site_stop_blocks_other_registered_gaps_but_never_completes_them(tmp_path, command):
+    from search_capture import preflight
+    ws, data = build(tmp_path)
+    data["plan"]["sources"].append(
+        {"id": "wx", "site": "weixin", "label": "WeChat", "method": "article"})
+    data["plan"]["directions"].append({"id": "pm", "label": "Product", "query": "PM"})
+    for direction in data["plan"]["directions"]:
+        direction["query_by_source"] = {"wx": direction["query"] + " 招聘"}
+    save(ws, data)
+    gate.record_plan(ws)
+    for direction in data["plan"]["directions"]:
+        ref = capture(ws, [], query=direction["query"])
+        data["checks"].append({"source": "a", "direction": direction["id"], "status": "done",
+                               "reason": "Reviewed", "evidence": ref})
+    stop = capture(ws, [], site="weixin", command=command, classification="platform_limit",
+                   query="IB Analyst 招聘" if command == "search" else "")
+    with pytest.raises(ValueError, match="READ_AFTER_STOP"):
+        preflight(ws, "weixin", command="search", query="PM 招聘")
+    reason = "WeChat requires verification. Both searches are incomplete."
+    for name in ("ib", "pm"):
+        data["checks"].append({"source": "wx", "direction": name, "status": "blocked",
+                               "reason": reason, "evidence": stop})
+    save(ws, data)
+    (ws / "report.md").write_text(f"<!-- {reason} -->")
+    assert "visible" in gate.inspect(ws)[0]
+    (ws / "report.md").write_text(reason)
+    assert gate.inspect(ws) == []
+    data["checks"][-1]["status"] = "done"
+    save(ws, data)
+    assert gate.inspect(ws)
+    data["checks"][-1]["status"] = "blocked"
+    save(ws, data)
+    rewrite_last_record(ws, classification="transport")
+    assert gate.inspect(ws)
+
+
 def test_wechat_challenge_stops_round_and_resume_preserves_original_search(tmp_path):
     from search_capture import preflight
     owner, data = build(tmp_path)
@@ -346,6 +383,68 @@ def test_comparison_preserves_a_separate_link_column_and_linkless_leads():
     linkless = ("| Company | Job posting | Note |\n|---|---|---|\n"
                 "| Contoso | Intern | Individual link unavailable |\n")
     gate._check_directory(linkless, [("Contoso", "Intern", None)])
+
+
+def test_translated_company_still_needs_its_link_in_the_opening():
+    url = "https://example.com/jobs/1001"
+    roles = [("Acme", "Analyst", url)]
+    report = ("| 公司 | 职位原文 | 建议与理由 |\n|---|---|---|\n"
+              f"| 艾克米（Acme） | [Analyst]({url}) | 先问出勤 |\n\n[原文]({url})")
+    gate._check_directory(report, roles)
+    with pytest.raises(ValueError, match="missing posting link"):
+        gate._check_directory(report.replace(f"[Analyst]({url})", "Analyst"), roles)
+
+
+def test_company_homepage_and_bilingual_name_do_not_replace_or_override_the_job_link():
+    url = "https://example.com/jobs/1001"
+    other = "https://example.net/jobs/2002"
+    roles = [("字节跳动", "Analyst", url), ("Acme", "Analyst", other)]
+    report = ("| 公司 | 职位原文 | 建议与理由 |\n|---|---|---|\n"
+              f"| [字节跳动 (ByteDance)](https://example.com/) | [Analyst]({url}) | 先问出勤 |")
+    gate._check_directory(report, roles)
+    for bad in (report.replace(f"[Analyst]({url})", "Analyst"), report.replace(url, other),
+                report.replace("字节跳动 (ByteDance)", "字节跳动子公司 (ByteDance)"),
+                report.replace("https://example.com/)", f"{other})")):
+        with pytest.raises(ValueError, match="posting link"):
+            gate._check_directory(bad, roles)
+
+
+@pytest.mark.parametrize("headings", [
+    "Arbeitgeber | Stelle | Link", "Entreprise | Poste | Lien", "公司 | 职位 | 职位原文",
+])
+def test_directory_separate_link_columns_are_checked_in_each_language(headings):
+    url = "https://example.com/jobs/1001"
+    roles = [("Acme", "Analyst", url)]
+    report = f"| {headings} |\n|---|---|---|\n| Acme | Analyst | [View]({url}) |"
+    gate._check_directory(report, roles)
+    for bad in (report.replace("1001", "1002"), report.replace(f"[View]({url})", "—")):
+        with pytest.raises(ValueError, match="posting link"):
+            gate._check_directory(bad, roles)
+
+
+def test_separate_job_link_can_precede_the_title():
+    url = "https://example.com/jobs/1001"
+    roles = [("Acme", "Analyst", url)]
+    report = f"| 公司 | 职位原文 | 职位 |\n|---|---|---|\n| Acme | [查看]({url}) | Analyst |"
+    gate._check_directory(report, roles)
+    with pytest.raises(ValueError, match="posting link"):
+        gate._check_directory(report.replace("Analyst", "Intern"), roles)
+
+
+def test_unattributed_card_still_needs_its_link_in_the_named_column():
+    url = "https://example.com/jobs/1001"
+    roles = [("", "Analyst", url), ("Contoso", "Analyst", None),
+             ("Fabrikam", "Analyst", "https://example.com/jobs/2002")]
+    report = ("| Company | Role | Link | Notes |\n|---|---|---|---|\n"
+              f"| Acme | Analyst | [View]({url}) | Ask about shifts |\n"
+              "| Contoso | Analyst | Link unavailable | Summary only |")
+    gate._check_directory(report, roles)
+    with pytest.raises(ValueError, match="missing posting link"):
+        gate._check_directory(report.replace(f"[View]({url}) | Ask", f"— | [Ask]({url})"), roles)
+    for bad in (report.replace("Link unavailable", f"[View]({url})"),
+                report.replace("Acme", "Fabrikam")):
+        with pytest.raises(ValueError, match="posting link"):
+            gate._check_directory(bad, roles)
 
 
 def test_linkless_card_cannot_borrow_a_different_employers_link(tmp_path):
@@ -714,12 +813,24 @@ def test_a_linkedin_search_url_and_view_url_are_one_lead(tmp_path):
     rows = [{"rank": "1", "title": "ML Engineer", "company": "Example",
              "url": "https://www.linkedin.com/jobs/view/4453121690"},
             {"title": "ML Engineer", "company": "Example",
+             "url": "https://www.linkedin.com/jobs/view/ml-engineer-at-example-4453121690/"},
+            {"title": "ML Engineer", "company": "Example",
              "url": "https://www.linkedin.com/jobs/search/?currentJobId=4453121690&keywords=ml"}]
     close(ws, data, capture(ws, rows, site="linkedin"))
     assert "linkedin/4453121690" in gate.inspect(ws)[0]
     (ws / "shortlist.yaml").write_text(yaml.safe_dump({"rows": [
         {"source_site": "linkedin", "source_id": "4453121690", "id": "linkedin-4453121690"}]}))
     assert gate.inspect(ws) == []
+
+
+def test_a_linkedin_view_id_cannot_be_overridden_by_another_selected_job(tmp_path):
+    ws, data = build_for(tmp_path, "linkedin")
+    row = {"title": "ML Engineer", "company": "Example",
+           "url": "https://www.linkedin.com/jobs/view/engineer-4453121690/?currentJobId=9999999999"}
+    close(ws, data, capture(ws, [row], site="linkedin"))
+    (ws / "shortlist.yaml").write_text(yaml.safe_dump({"rows": [
+        {"source_site": "linkedin", "source_id": "9999999999", "id": "linkedin-9999999999"}]}))
+    assert "linkedin/4453121690" in " ".join(gate.inspect(ws))
 
 
 def test_a_disposition_may_name_the_lead_by_its_url(tmp_path):
@@ -955,3 +1066,46 @@ def test_unusable_posting_stays_in_research_only(tmp_path, reason, notice):
     assert gate.inspect(ws) == []
     (ws / "report.md").write_text(f"[Apply here]({url})")
     assert "excluded posting" in gate.inspect(ws)[0]
+
+
+@pytest.mark.parametrize("site,job,captured,alternate", [
+    ("linkedin", "4495115921",
+     "https://www.linkedin.com/jobs/search-results/?currentJobId=4495115921&keywords=PM",
+     "https://www.linkedin.com/jobs/view/4495115921/"),
+    ("51job", "171782851", "https://jobs.51job.com/beijing/171782851.html?s=sou_sou_soulb&t=0_0",
+     "https://jobs.51job.com/beijing/171782851.html"),
+])
+def test_summary_and_exclusions_recognise_the_same_posting(tmp_path, site, job, captured, alternate):
+    ws, data = build_for(tmp_path, site)
+    ref = capture(ws, [{"title": "Analyst", "company": "Acme", "url": captured}], site=site)
+    close(ws, data, ref)
+    lead = {"site": site, "source_id": job, "status": "excluded", "reason_code": "not_selected",
+            "reason": "Outside the comparison", "evidence": ref}
+    data["leads"] = [lead]
+    save(ws, data)
+    report = ws / "report.md"
+    report.write_text(f"[Analyst]({alternate})")
+    assert gate.inspect(ws) == []
+    for hidden in (f"<!-- [Analyst]({alternate}) -->", f"[{alternate}](https://other.test/jobs/{job})",
+                   f"[Another board](https://other.test/jobs/{job})"):
+        report.write_text(hidden)
+        assert "not_selected" in " ".join(gate.inspect(ws))
+    for reason in ("closed", "upfront_payment"):
+        lead["reason_code"] = reason
+        save(ws, data)
+        report.write_text(f"[Analyst]({alternate})")
+        assert "excluded posting" in " ".join(gate.inspect(ws))
+        report.write_text(f"[Unrelated](https://other.test/jobs/{job})")
+        assert gate.inspect(ws) == []
+
+
+def test_same_year_or_shared_path_does_not_show_another_summary(tmp_path):
+    ws, data = build(tmp_path)
+    url = "https://jobs.example.org/2026/analyst"
+    ref = capture(ws, [{"title": "Analyst", "url": url}])
+    close(ws, data, ref)
+    data["leads"] = [{"site": "employer", "source_id": "analyst", "status": "excluded",
+                      "reason_code": "not_selected", "reason": "Lower priority", "evidence": ref}]
+    save(ws, data)
+    (ws / "report.md").write_text("[Designer](https://jobs.example.org/2026/designer)")
+    assert "not_selected" in " ".join(gate.inspect(ws))
