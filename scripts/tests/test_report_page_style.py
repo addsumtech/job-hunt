@@ -136,6 +136,25 @@ def test_a_dateline_under_the_title_is_grey_and_a_sentence_is_not(tmp_path):
         assert sentence['color'] == INK and sentence['size'] == pytest.approx(12)
 
 
+def test_short_district_frees_space_for_the_clickable_job_and_employer(tmp_path):
+    title = '数据分析实习生-业务中台'
+    url = 'https://example.org/job/123'
+    comparison = (
+        '# 数据分析实习岗位对比\n\n| 公司 | 职位原文 | 区域 | 建议与理由 |\n|---|---|---|---|\n'
+        f'| 示例公司 | [{title}]({url}) | 徐汇区 | 你是在读本科生，能实习四个月，超过三个月的最低要求。'
+        '岗位还要求熟悉聚类等算法，简历里缺少实例。 |\n'
+        '| 示例社（上海）有限公司 | [数据分析实习生 Data Analysis Intern](https://example.org/job/456) '
+        '| 闵行区 | 需要在读硕士。 |\n')
+    with render(tmp_path, comparison) as doc:
+        page = doc[0]
+        lines = [s['text'].strip() for s in spans(page)]
+        assert not {'台', '司'}.intersection(lines)
+        assert '示例社（上海）' in lines and '有限公司' in lines
+        link, = [item for item in page.get_links() if item.get('uri') == url]
+        assert page.get_textbox(link['from'] + (-1, -2, 1, 1)).strip() == title
+        assert '徐汇区' in lines and '闵行区' in lines
+
+
 def test_a_list_item_hangs_from_its_mark(tmp_path):
     item = '准备一个做过的工作流项目，' * 8
     with render(tmp_path, f'# 报告\n\n- {item}\n') as doc:

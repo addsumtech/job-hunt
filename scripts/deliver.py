@@ -1557,13 +1557,24 @@ def _render_portable_report(md: pathlib.Path, pdf: pathlib.Path,
         # Width follows content: a column of two-word labels beside a column of
         # sentences used to get the same third of the page, so the labels sat
         # in white space and the sentences wrapped into a tall ribbon.
-        longest = [max([len(text_and_links(header[col])[0])]
-                       + [len(text_and_links(row[col])[0]) for row in rows])
-                   for col in range(len(header))]
+        columns = [[text_and_links(value)[0] for value in column] for column in zip(header, *rows)]
+        longest = [max(map(len, column)) for column in columns]
         weights = [min(max(length, 6), 60) ** 0.6 for length in longest]
         floor = 0.16 if len(header) > 2 else 0.24
         fractions = [max(weight / sum(weights), floor) for weight in weights]
         widths = [fraction / sum(fractions) * (right - left) for fraction in fractions]
+
+        # Reuse the space beside a short field (e.g. a district) for labels
+        # that nearly fit. Keep both 6 pt gutters and leave prose its width.
+        measured = [[text_width(value, table_size) + 12 for value in column] for column in columns]
+        needed = [max(column) for column in measured]
+        labels = {i for i, w in enumerate(widths) if w < needed[i] <= 2 * w - 12}
+        if labels:
+            share = sum(max(0, w - n) for w, n in zip(widths, needed)) / len(labels)
+            # Keep the original breaks unless a label actually gains a line.
+            if any(widths[i] < n <= widths[i] + share for i in labels for n in measured[i]):
+                widths = [min(w, needed[i]) + (share if i in labels else 0)
+                          for i, w in enumerate(widths)]
 
         def cell_data(values):
             cells = []

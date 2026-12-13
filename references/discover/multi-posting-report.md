@@ -97,7 +97,11 @@ summary, inaccessible listing or repost to fill a slot.
 - **Ask first.** In the opening, say what to do if the question cannot be
   answered. An unresolved hard limit can warrant holding off. A preference
   may be worth raising later. Separate what the client can check now from
-  what only the employer knows. Give a short message if a contact is listed.
+  what only the employer knows. If the posting asks for experience missing
+  from the CV, name the requirement and what the CV actually shows. The
+  client may have left relevant work out. Treat training or credit for a
+  related project as a question until the employer confirms it.
+  Give a short message if a contact is listed.
   Never invent a chat button, phone number or inbox. Explain which reply
   would justify applying, how to submit then, and where to turn if nobody
   replies. Keep CV edits together after the deciding condition.
