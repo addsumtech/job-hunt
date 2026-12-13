@@ -56,8 +56,8 @@ the city/ID grouping rules above. Company grouping does not merge different
 roles or imply identical vacancies.
 
 For a short comparison with one link per job, the opening table can also
-serve as the directory. Use `公司 | 职位原文 | 区域 | 为什么这样选` or
-`Company | Job posting | Location | Why` in the reader's language. Link
+serve as the directory. Use `公司 | 职位原文 | 区域 | 建议与理由` or
+`Company | Job posting | Location | Application advice` in the reader's language. Link
 the full title to its captured posting. A shared city can appear once
 above the table. Keep the district when it affects the commute. Separate
 required `not_selected` links below the advice and label any summary-only
@@ -76,9 +76,16 @@ Use the row's actual company and title when naming what to check next.
 
 ## The consultation-report pattern
 
-Read just the title, opening lines and first comparison as the applicant.
+Name the roles or the career change in the title. Keep instructions and
+employer verdicts out of it. For example, “值班经理与储备店长岗位对比” identifies
+the choice. The first sentence can then say “建议先问必胜客嘉定方泰店的排班。”
+Keep a requested shift in the advice until the employer confirms it.
+
+Read just the opening lines and first comparison as the applicant.
 Which exact job should I open, what do I do there, and why skip the other
-one? Lead with a decision for today. Distinguish a job worth applying to
+one? Put the decisive condition in the opening and explain each choice
+beside its link. Limit the judgment to that vacancy, even if another job
+at the same employer is a poor fit. Distinguish a job worth applying to
 now, one worth a question, and one to leave alone. If none clear the
 client's constraints, say so. If a posting may be stale, put its date
 and the need to confirm it is open beside the decision. Never promote a

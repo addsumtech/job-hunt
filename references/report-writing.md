@@ -32,8 +32,11 @@ workspace. Keep font and margin measurements, render hashes and layout-check
 records in the layout review. In the client report, state the available file
 formats and how to use them when that helps the candidate.
 
-Write `report.md` from the checked findings in the client's language. Start
-with the decision the client came to make. Cite useful source facts
+Write `report.md` from the checked findings in the client's language. Give
+the report a short title the reader can recognise later, such as
+“数据分析实习岗位对比” or “Customer support and onboarding roles”. Keep the
+candidate, location, source and date on a separate line when useful.
+Open the body with the decision the client came to make. Cite useful source facts
 near the claim (for example, the specific CV experience or an original posting
 link); the client does not need `JD-001` / `CV-001` in every cell. Use the same
 facts and verdict as the internal record, but ordinary language and a structure
@@ -427,7 +430,8 @@ First fix passages the user has identified. Then read the whole report as its
 intended reader, checking (a multi-posting report adds the two job-identity
 questions in `references/discover/multi-posting-report.md`):
 
-1. After the first screen, can I do one useful thing without reading the
+1. Can I identify the subject from the title alone? After the first
+   screen, can I do one useful thing without reading the
    rest? Which answer or fact would change that decision? If swapping in
    another candidate or job leaves the advice unchanged, make it specific.
    If the answer never comes, is there a useful low-effort next step? Does
