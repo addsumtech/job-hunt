@@ -508,6 +508,73 @@ def test_shared_details_keep_status_and_quotes_on_their_own_posting(tmp_path, ca
     assert "POSTING_CLOSED" in check()[1].out
 
 
+@pytest.mark.parametrize("notice,expected", [
+    ("，入职前交押金500元", "UPFRONT_PAYMENT"),
+    ("。该职位已停招。", "POSTING_CLOSED"),
+    ("，不收取押金。", None),
+])
+def test_xiaohongshu_note_evidence_uses_the_saved_content_and_the_actual_request(tmp_path, notice, expected):
+    name = "raw/note.json"
+    (tmp_path / "raw").mkdir()
+    url = "https://www.xiaohongshu.com/explore/66abc123"
+    row = {"id": "one", "source_site": "xiaohongshu", "source_id": "66abc123", "url": url}
+    call = {"site": "xiaohongshu", "command": "note", "classification": "ok", "exit_code": 0,
+            "stdout_file": name, "command_line": f"opencli xiaohongshu note {url}?xsec_token=test"}
+    # The actual adapter emits one note as seven rows. Its URL is only in the request.
+    fields = {"title": "数据分析师", "author": "示例", "content": "需Python" + notice,
+              "likes": "1", "collects": "0", "comments": "0", "tags": "分析"}
+    data = [{"field": key, "value": value} for key, value in fields.items()]
+    raw = json.dumps(data, ensure_ascii=False)
+    (tmp_path / name).write_text(raw, encoding="utf-8")
+
+    def check(record, quote="需Python"):
+        context = gate.EvidenceContext(tmp_path, {}, gate._detail_files([record], tmp_path))
+        return gate._check_job_evidence([{"file": name, "quote": quote}], quote, context, row, "note")
+
+    assert check(call) == []
+    assert "JOB_EVIDENCE_QUOTE_MISSING" in check(call, "数据分析师")[0]
+    assert "WRONG_ROW" in check(dict(call, command_line=call["command_line"].replace("66abc123", "66abc1234")))[0]
+    for other in (dict(call, command="search"), dict(call, needs_detail_recovery=True)):
+        assert check(other)
+    findings = gate._posting_findings(row, [raw], {}, recommend=True)
+    assert [f.split(":")[0] for f in findings] == ([expected] if expected else [])
+    (tmp_path / name).write_text(json.dumps(data[:2]), encoding="utf-8")
+    assert check(call, "数据分析师")
+
+
+@pytest.mark.parametrize("actual", [
+    "https://www.linkedin.com/jobs/search-results/?currentJobId=222222",
+    "https://www.linkedin.com/jobs/view/other-222222/?currentJobId=111111",
+    "https://example.test/jobs?jobId=222222",
+    "https://jobs.51job.com/beijing/222222.html",
+])
+def test_a_redirect_to_a_different_job_cannot_supply_browser_evidence(tmp_path, actual):
+    name = "raw/detail.json"
+    (tmp_path / "raw").mkdir()
+    requested = "https://www.linkedin.com/jobs/view/111111/"
+    row = {"id": "one", "source_site": "linkedin", "source_id": "111111", "url": requested}
+    record = {"site": "linkedin", "command": "detail", "classification": "ok", "exit_code": 0,
+              "snapshot_file": name, "url": requested}
+    data = {"requested_url": requested, "url": actual, "text": "Requires Go",
+            "catalog_rows": [{"title": "Other posting requires Perl"}],
+            "navigation_steps": [{"source_snapshot": {"text": "Earlier posting requires Ruby"}}]}
+
+    def check(quote):
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
+        context = gate.EvidenceContext(tmp_path, {}, gate._detail_files([record], tmp_path))
+        return gate._check_job_evidence([{"file": name, "quote": quote}], quote, context, row, "detail")
+
+    assert "JOB_EVIDENCE_WRONG_ROW" in check("Requires Go")[0]
+    data["url"] = "https://www.linkedin.com/jobs/search/?currentJobId=111111"
+    assert check("Requires Go") == []
+    for unrelated in ("requires Perl", "requires Ruby"):
+        assert "JOB_EVIDENCE_QUOTE_MISSING" in check(unrelated)[0]
+    data["url"] = "https://example.test/careers"
+    assert check("Requires Go") == []
+    data["requested_url"] = actual
+    assert "JOB_EVIDENCE_WRONG_ROW" in check("Requires Go")[0]
+
+
 @pytest.mark.parametrize("old_link", [False, True])
 def test_detail_id_takes_precedence_over_requested_filename(tmp_path, capsys, old_link):
     workspace = fx.build_workspace(tmp_path)

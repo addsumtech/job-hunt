@@ -18,8 +18,11 @@ Use only `candidate-profile.yaml` as CV evidence in the round. Never update it a
 matching begins. A changed CV belongs in a new round.
 
 Use only a successful, journaled `detail` retrieval or an intact browser-detail
-capture as job evidence. Search cards establish a lead, source identity, and direct
-URL; they do not establish an exhaustive requirement set. Do not derive requirements
+capture as job evidence. If a redirect lands on a different job ID, discard it.
+For a Xiaohongshu recruitment note, keep the original `note` request and quote
+the saved `content` field. An unreadable note stays a lead.
+Search cards establish a lead, source identity, and direct URL. They do not
+establish an exhaustive requirement set. Do not derive requirements
 from a title, salary, company, tag list, or an unstated assumption.
 
 ## Mapping Each Detail

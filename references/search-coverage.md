@@ -181,9 +181,12 @@ captured posting. Keep linkless leads outside the linked column.
 
 Never use another code for a relevant posting merely to shorten the report. Keep a
 closed role or explicit demand for payment before applying or starting out of
-the client directory, including its link. Quote the notice or demand from that
-posting in private. A warning against fees is not a request for payment. Quotes must
-belong to the specified lead, not another row in the same file. Blocked leads require the same captured
+the client directory, including its link. A multi-role bulletin may still link
+to a different opening named in the report, including a summary-only lead.
+A URL for one specific posting cannot serve as a shared bulletin.
+Privately record the notice or demand from that posting. A warning against fees
+is not a request for payment. Quotes must belong to the specified lead, not
+another row in the same file. Blocked leads require the same captured
 failure and report visibility as blocked checks. When a catalog title identity
 resolves to a different detail id, use `status: retained` and `row_id` of a selected
 shortlist row with the same site and title. Unprocessed or unknown leads fail.

@@ -278,10 +278,11 @@ test('LinkedIn uses the full job id at the end of a view URL, including a title 
     assert.equal(read('999').landed_on, '999');
 });
 
-for (const [label, button, path, suffix] of [
-    ['About the job', '… more', '/jobs/view/123/', '/'],
-    ['职位简介', '… 查看更多', '/jobs/view/ai-product-manager-123/', ''],
-    ['Over de vacature', 'Meer weergeven', '/jobs/view/product-123', '/'],
+for (const [label, button, path, layout] of [
+    ['About the job', '… more', '/jobs/view/123/', 'search-results/'],
+    ['职位简介', '… 查看更多', '/jobs/view/ai-product-manager-123/', 'search-results'],
+    ['Over de vacature', 'Meer weergeven', '/jobs/view/product-123', 'search-results/'],
+    ['职位描述', '展开', '/jobs/view/123/', 'search/'],
 ]) {
     test('LinkedIn expands only the matching results pane: ' + label, () => {
         const link = { pathname: path, innerText: 'AI Product Manager' };
@@ -302,10 +303,10 @@ for (const [label, button, path, suffix] of [
             { jobPostingTitle: 'AI Product Manager', '*jobPosting': 'urn:li:fsd_jobPosting:123' },
         ] }) };
         const read = () => vm.runInNewContext(linkedin().tests.buildExtractionScript('123'), {
-            URL, location: new URL('https://www.linkedin.com/jobs/search-results' + suffix + '?currentJobId=123'),
+            URL, location: new URL('https://www.linkedin.com/jobs/' + layout + '?currentJobId=123'),
             document: { body: {}, querySelector: () => null,
                 querySelectorAll: selector => selector === 'h2' ? [heading]
-                    : suffix === '' && selector === 'code[id^="bpr-guid-"]' ? [partial] : [] },
+                    : label.startsWith('职位') && selector === 'code[id^="bpr-guid-"]' ? [partial] : [] },
         });
         links.push({ pathname: '/jobs/view/ai-product-manager-1230/' });
         assert.equal(read(), null);
@@ -324,6 +325,15 @@ for (const [label, button, path, suffix] of [
         assert.equal(row.description, 'First line\nBonus qualifications');
     });
 }
+
+test('an unverified classic search pane cannot fill a top card without a posting record', () => {
+    const topCard = { jobPostingTitle: 'Requested role', '*jobPosting': 'urn:li:fsd_jobPosting:123' };
+    for (const payload of [[], [[topCard]]]) {
+        const row = extractWithPane(payload, { paneText: 'DESCRIPTION OF A DIFFERENT JOB' });
+        assert.ok(!row?.description);
+        assert.throws(() => linkedin().tests.normalizeDetail(row));
+    }
+});
 
 test('a stale detail pane cannot supply the requested job description', () => {
     // The requested job's top card is present but its description has not loaded.

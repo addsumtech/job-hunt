@@ -177,8 +177,8 @@ def record_plan(workspace):
         "ts": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "plan": plan}))
 
 
-def _url_ids(url):
-    """Posting ids a URL carries: known query parameters, then path segments."""
+def _url_ids(url, *, explicit_only=False):
+    """Known posting IDs, optionally followed by less certain path aliases."""
     parts = urlsplit(str(url).strip())
     if parts.scheme not in ("http", "https") or not parts.netloc:
         return []
@@ -188,9 +188,13 @@ def _url_ids(url):
     if job := linkedin_posting_id(parts):
         # A view URL can retain a different selection in its query string.
         ids = [job]
+    elif parts.hostname == "jobs.51job.com" and (job := re.search(r"/(\d+)\.html$", parts.path)):
+        ids = [job[1]]
     else:
         query = parse_qs(parts.query)
         ids = [query[p][0].strip() for p in URL_ID_PARAMS if query.get(p) and query[p][0].strip()]
+    if explicit_only:
+        return ids
     segments = [seg for part in parts.path.split("/") if (seg := _PAGE_SUFFIX.sub("", part))]
     if segments and segments[-1].casefold() not in GENERIC_SEGMENTS:
         # The last segment names the posting: a numeric id, or the title slug
@@ -531,6 +535,7 @@ def _inspect(workspace):
     report_links = {key for url in urls if (key := posting_url_key(url))}
     directory = [(row.get("company"), row.get("title"), row.get("url"))
                  for rows in retained.values() for row in rows]
+    excluded_links = []
     seen = set()
     for item in dispositions:
         named = str(item.get("source_id")).strip()
@@ -572,11 +577,7 @@ def _inspect(workspace):
                     for _, title, row in observed[key]:
                         link = posting_url_key(row.get("url"))
                         if link and link in report_links:
-                            # A campus bulletin may list several distinct openings.
-                            shared = any(posting_url_key(r.get("url")) == link and r.get("title") != title
-                                         for rows in retained.values() for r in rows)
-                            if not shared:
-                                raise ValueError(f"excluded posting {key[0]}/{key[1]} is linked in report.md")
+                            excluded_links.append((key, title, link))
                 if item["reason_code"] == "not_selected":
                     directory.extend((row.get("company"), title, row.get("url"))
                                      for _, title, row in observed[key])
@@ -595,6 +596,14 @@ def _inspect(workspace):
     pending = set(observed) - handled
     if pending:
         raise ValueError("unprocessed discovered leads: " + ", ".join(f"{s}/{i}" for s, i in sorted(pending)))
+    # Only after all dispositions are known can a campus notice be shared
+    # with a different, visible opening, including a summary-only one.
+    for key, title, link in excluded_links:
+        shared = any(other and other != title and other in visible
+                     and posting_url_key(url) == link and not _url_ids(url, explicit_only=True)
+                     for _, other, url in directory)
+        if not shared:
+            raise ValueError(f"excluded posting {key[0]}/{key[1]} is linked in report.md")
     _check_directory(report, directory)
     return []
 

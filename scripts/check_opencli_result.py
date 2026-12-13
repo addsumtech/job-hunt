@@ -224,6 +224,14 @@ def recovery_guidance(kind="platform"):
             "See references/user-recovery.md.")
 
 
+def xiaohongshu_note_rows(rows):
+    """A single OpenCLI note is stored as field/value pairs on disk."""
+    if rows and all(isinstance(row, dict) and isinstance(row.get("field"), str)
+                    and "value" in row for row in rows):
+        return [{row["field"]: row["value"] for row in rows}]
+    return rows
+
+
 def classify(site, command, exit_code, stdout_text, stderr_text,
              auth_rows=None, signals=()):
     """Classify one invocation. Returns a JSON-serialisable dict."""
@@ -426,11 +434,8 @@ def classify(site, command, exit_code, stdout_text, stderr_text,
     # One Xiaohongshu note is returned as field/value rows, not seven notes.
     # Normalize only this measured public-read command; search results and
     # other adapters retain their ordinary row shape.
-    if site == "xiaohongshu" and command == "note" and rows and all(
-        isinstance(row, dict) and isinstance(row.get("field"), str)
-        and "value" in row for row in rows
-    ):
-        rows = [{row["field"]: row["value"] for row in rows}]
+    if site == "xiaohongshu" and command == "note":
+        rows = xiaohongshu_note_rows(rows)
 
     # Measured 2026-09-09: Indeed's detail adapter returns exit 0 and the
     # sign-in heading as a job title, with an empty company and description.

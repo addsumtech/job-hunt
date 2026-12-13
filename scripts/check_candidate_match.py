@@ -25,6 +25,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import candidate_match as matching  # noqa: E402
 import journal  # noqa: E402
+from check_opencli_result import xiaohongshu_note_rows  # noqa: E402
 from record_browser_capture import read_retrieval_calls  # noqa: E402
 import report_locales as locales  # noqa: E402
 import vocab  # noqa: E402
@@ -130,8 +131,10 @@ def _detail_files(calls: list[dict], workspace: pathlib.Path | None = None) -> d
         # OpenCLI adapters expose it as ``job-detail`` (LinkedIn) or ``job``
         # (Indeed). These are detail retrievals, unlike a search card.
         command = record.get("command")
-        if command not in ("detail", "job-detail") and not (
-                record.get("site") == "indeed" and command == "job"):
+        if command not in ("detail", "job-detail") and (record.get("site"), command) not in (
+                ("indeed", "job"), ("xiaohongshu", "note")):
+            continue
+        if command == "note" and record.get("needs_detail_recovery"):
             continue
         if record.get("classification") != "ok" or record.get("exit_code") != 0:
             continue
@@ -163,8 +166,14 @@ def workspace_relative(workspace: pathlib.Path, name: object) -> object:
 def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
     source_id = str(row.get("source_id") or "").strip()
     url = str(row.get("url") or "").strip().rstrip("/")
-    haystack = "\n".join(str(record.get(field) or "") for field in
-                          ("command_line", "url", "stdout_file", "snapshot_file", "rows_file"))
+    # The note adapter usually returns no URL. Its actual request must
+    # identify the note, not a filename or a reference in the author's text.
+    fields = ("command_line", "url")
+    if record.get("command") == "note":
+        source_text = ""
+    else:
+        fields += ("stdout_file", "snapshot_file", "rows_file")
+    haystack = "\n".join(str(record.get(field) or "") for field in fields)
     # Plain text and file names must not match a longer posting id by prefix.
     for value in (source_id, url):
         if value:
@@ -176,12 +185,14 @@ def _record_mentions_row(record: dict, row: dict, source_text: str) -> bool:
 
 def _posting_entries(data, row):
     """Keep a sibling's status and requirements out of the selected posting."""
-    from check_search_coverage import _lead_ids
+    from check_search_coverage import _lead_ids, _url_ids
     from check_shortlist import posting_url_key
 
     entries = data.get("rows", [data]) if isinstance(data, dict) else data
     if not isinstance(entries, list):
         return []
+    if row.get("source_site") == "xiaohongshu":
+        entries = xiaohongshu_note_rows(entries)
     source_id = str(row.get("source_id") or "").strip()
     url_key = posting_url_key(row.get("url"))
     selected = []
@@ -194,13 +205,22 @@ def _posting_entries(data, row):
         job_id = str(entry.get("jobId") or entry.get("job_id") or "").strip()
         if job_id.isdecimal() and source_id.isdecimal() and job_id != source_id:
             continue
-        # A browser snapshot may have redirected. Its requested URL and
-        # journaled retrieval still identify the single captured page.
-        single_page = len(entries) == 1 and ("requested_url" in entry or not ids)
-        if single_page or source_id in ids or (url_key and url_key == posting_url_key(entry.get("url"))):
+        final = entry.get("url")
+        same_url = url_key and url_key == posting_url_key(final)
+        single_page = len(entries) == 1 and not ids
+        if "requested_url" in entry and not same_url:
+            # A redirect may remove the ID. It must never substitute a different one.
+            requested = entry["requested_url"]
+            final_ids = _url_ids(final, explicit_only=True)
+            if final_ids and source_id not in final_ids:
+                continue
+            single_page = len(entries) == 1 and (
+                (url_key and posting_url_key(requested) == url_key) or source_id in _url_ids(requested))
+        if single_page or source_id in ids or same_url:
             selected.append({k: _RELATED.split(v, maxsplit=1)[0] if isinstance(v, str) else v
                              for k, v in entry.items()
-                             if k not in ("relatedJobs", "similarJobs", "recommendedJobs")})
+                             if k not in ("relatedJobs", "similarJobs", "recommendedJobs", "views",
+                                          "navigation", "navigation_steps", "catalog_rows", "links")})
     return selected
 
 
@@ -227,7 +247,7 @@ _RELATIVE = re.compile(
     r"(\d{1,4})(\+)?\s*(days?|weeks?|months?|years?|天|周|个月|年)\s*(?:ago|前)"
     r"(?:发布|更新)?\s*(?=$|[\n·•|。])", re.I)
 _PAY_FIRST = re.compile(
-    r"(?:^|[。.!！：:；;|\n])\s*(?:(?:应聘者|求职者|候选人)?"
+    r"(?:^|[。.!！：:；;，,|\n])\s*(?:(?:应聘者|求职者|候选人)?"
     r"(?:(?:入职|面试|报名|上岗)前|(?:通过)?面试后|面试通过后|报名时?|录用后|(?=(?:需|须|请|必须)?先))"
     r"[,，\s]*(?:需要|必须|须|需|请)?先?(?:支付|付|交纳|缴纳|交|转账|垫付)\s*"
     r"(?:[￥¥]?\s*[\d,.]+\s*元?\s*)?(?:保证金|(?:服装)?押金|报名费|培训费|手续费|资料费|工装费)"
@@ -287,7 +307,7 @@ def _posting_findings(row, sources, brief, recommend):
             continue
         for item in _posting_entries(data, row):
             text.extend(str(item.get(k) or "") for k in (
-                "title", "description", "status", "text", "body", "raw_text", "listed", "posted", "posted_at"))
+                "title", "description", "status", "text", "body", "content", "raw_text", "listed", "posted", "posted_at"))
             deadline = day(item.get("validThrough") or item.get("applicationDeadline") or item.get("closingDate"))
             posted = day(item.get("datePosted") or item.get("issueDate") or item.get("posted_at"))
             if str(item.get("status")).casefold() in ("closed", "expired", "已停招", "已下线"):
@@ -411,11 +431,15 @@ def _check_job_evidence(evidence: object, text: object | None, context: Evidence
             findings.append(f"JOB_EVIDENCE_NOT_DETAIL: {label} cites {relative!r}, which is "
                             "not a successful journaled detail capture")
             continue
+        note = any(r.get("site") == "xiaohongshu" and r.get("command") == "note" for r in records)
         try:
             entries = _posting_entries(json.loads(source), row)
         except ValueError:
-            source = _RELATED.split(source, maxsplit=1)[0]
+            source = "" if note else _RELATED.split(source, maxsplit=1)[0]
         else:
+            if note:
+                entries = [item["content"] for item in entries if isinstance(item.get("content"), str)
+                           and item["content"].strip() and str(item.get("title") or "").strip()]
             source = json.dumps(entries, ensure_ascii=False) if entries else ""
         if not source or not any(record.get("site") == row.get("source_site")
                                  and _record_mentions_row(record, row, source) for record in records):

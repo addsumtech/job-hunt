@@ -1099,6 +1099,34 @@ def test_summary_and_exclusions_recognise_the_same_posting(tmp_path, site, job, 
         assert gate.inspect(ws) == []
 
 
+@pytest.mark.parametrize("excluded", ["closed", "upfront_payment"])
+@pytest.mark.parametrize("url,shared", [
+    ("https://mp.weixin.qq.com/s/campus2026", True),
+    ("https://www.linkedin.com/jobs/view/123456", False),
+])
+def test_shared_notice_can_link_to_an_open_summary_but_not_the_excluded_role(tmp_path, excluded, url, shared):
+    ws, data = build(tmp_path)
+    positions = [{"company": "Acme", "title": title, "source_id": source_id, "url": url}
+                 for title, source_id in [("Analyst", "open1"), ("Product Manager", "closed2")]]
+    ref = capture(ws, positions)
+    close(ws, data, ref)
+    data["leads"] = [{"site": "employer", "source_id": row["source_id"], "status": "excluded",
+                      "reason_code": reason, "reason": "Reviewed the campus notice.",
+                      "evidence": {**ref, "quote": row["title"]}}
+                     for row, reason in zip(positions, ["not_selected", excluded])]
+    report = ws / "report.md"
+    for order in (data["leads"], data["leads"][::-1]):
+        data["leads"] = order
+        save(ws, data)
+        report.write_text(f"| Company | Job posting |\n|---|---|\n| Acme | [Analyst]({url}) |")
+        findings = gate.inspect(ws)
+        assert findings == [] if shared else "excluded posting" in " ".join(findings)
+        report.write_text(report.read_text().replace("Analyst", "Product Manager"))
+        assert gate.inspect(ws)
+        report.write_text(f"[Campus jobs]({url})")
+        assert "excluded posting" in " ".join(gate.inspect(ws))
+
+
 def test_same_year_or_shared_path_does_not_show_another_summary(tmp_path):
     ws, data = build(tmp_path)
     url = "https://jobs.example.org/2026/analyst"
