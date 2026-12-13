@@ -98,11 +98,14 @@ def test_sent_records_ledger_threads_and_last_sent(ws):
     assert '"action": "digest_sent"' in (ws / "journal.jsonl").read_text(encoding="utf-8")
 
 
-def test_deliver_file_writes_html_and_counts_as_sent(ws, tmp_path):
+def test_deliver_file_writes_html_and_counts_as_sent(ws, tmp_path, monkeypatch):
+    notes = []
+    monkeypatch.setattr(digest, "notify", lambda title, message: notes.append(message))
     compose(ws)
     assert digest.main(["deliver-file", "--name", "Jane Doe", "--workspace", str(ws)]) == 0
     files = list((tmp_path / "home" / "Downloads" / "job-digest").glob("*.html"))
     assert len(files) == 1 and "高级AI算法工程师" in files[0].read_text(encoding="utf-8")
+    assert len(notes) == 1 and str(files[0]) in notes[0]
     assert digest.load_settings("Jane Doe")["last_sent"] != "2026-11-02T09:00"
 
 
