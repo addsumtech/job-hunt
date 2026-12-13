@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="ライセンス：MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="Claude Code と Codex 向け" src="https://img.shields.io/badge/agents-Claude_Code_·_Codex-5b5bd6">
+  <a href="references/portability.md"><img alt="さまざまな AI エージェントで使える求職スキル" src="https://img.shields.io/badge/Skill-AI_Agents-5b5bd6"></a>
   <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="バージョン：v1.6.3" src="https://img.shields.io/badge/release-v1.6.3-1f883d"></a>
   <a href="https://skillhub.cn/skills/user_f486c577/best-job-hunt"><img alt="SkillHub：best-job-hunt" src="https://img.shields.io/badge/SkillHub-best--job--hunt-e8590c"></a>
   <a href="https://clawhub.ai/dong845/skills/job-hunt"><img alt="ClawHub：job-hunt" src="https://img.shields.io/badge/ClawHub-job--hunt-0f766e"></a>
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="docs/assets/banner-ja.jpg" alt="job-hunt · 求人探しから、応募書類の作成、面接練習まで。" width="100%"></p>
 
-**Claude Code、Codex、WorkBuddy などの Agent 向け求職 Skill：募集要項を全文読み、あなたの実際の経験だけで CV を直し、三つの独立した AI レビューで確認し、どの職種の面接準備にも対応します。**
+**job-hunt は、普段使っている AI エージェントで利用できる求職スキルです。募集要項を最後まで読み、実際の経験だけをもとに履歴書を整えます。3 つの AI がそれぞれ独立して内容を確認し、あらゆる職種の面接準備も支援します。**
 
 - **実際にやったことだけ**：新しい記述はすべて元の CV かあなたの回答までたどれます。元のプロフィールは変更しません。求人が求めていて足りないものは、不足点として示します。
 - **募集要項を全文確認**：最終的に勧める求人は全文と照合し、読めなかったものは未確認として扱います。
@@ -71,7 +71,7 @@
 
 ### 1. インストールと設定
 
-[インストール](#インストール)の手順で Skill 一式を導入したら、Claude Code または Codex に希望を伝えます。
+[インストール](#インストール)の手順で Skill 一式を導入したら、普段使っている AI エージェントに希望の仕事を伝えます。
 
 ```text
 job-hunt で上海のデータ分析インターンを探して。週の出社日数、実習期間、応募先を確認して、どこから応募すべきか教えて。
@@ -178,7 +178,7 @@ Agent はその情報源を一時停止し、ログインや認証を案内し�
 
 ### 元のプロフィールや作業記録はどこに保存されますか？
 
-この Skill は標準で `~/.claude/job-profiles/` を共有の保存先に使います。Claude Code や Codex に最初から付属するフォルダーではなく、プロフィール保存時に必要に応じて作成します。両方の Agent から同じ資料を再利用でき、`JOBHUNT_PROFILES_ROOT` で別の場所も指定できます。元のプロフィールは言語別に、応募用の作業領域は求人別に保存し、納品レポートや CV と分けます。Markdown、該当する場合の `.tex` ソース、確認記録は後の編集や追跡に使います。構成は [REFERENCE.md](REFERENCE.md)を参照してください。
+job-hunt は、初めてプロフィールを保存するときに共有フォルダー `~/.claude/job-profiles/` を作成します。同じ端末であれば、異なるエージェントからも同じプロフィールを利用できます。保存先は `JOBHUNT_PROFILES_ROOT` で変更できます。元のプロフィールは言語別に、応募用の作業領域は求人別に保存し、納品レポートや CV と分けます。Markdown、該当する場合の `.tex` ソース、確認記録は後の編集や追跡に使います。構成は [REFERENCE.md](REFERENCE.md)を参照してください。
 
 ファイルはローカルに保存されます。モデルへのリクエストとウェブアクセスは、利用する Agent とサービス設定に依存します。
 

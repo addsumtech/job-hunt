@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="适用于 Claude Code 和 Codex" src="https://img.shields.io/badge/agents-Claude_Code_·_Codex-5b5bd6">
+  <a href="references/portability.md"><img alt="适用于各类 AI Agent 的求职 Skill" src="https://img.shields.io/badge/Skill-AI_Agents-5b5bd6"></a>
   <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="版本：v1.6.3" src="https://img.shields.io/badge/release-v1.6.3-1f883d"></a>
   <a href="https://skillhub.cn/skills/user_f486c577/best-job-hunt"><img alt="SkillHub：best-job-hunt" src="https://img.shields.io/badge/SkillHub-best--job--hunt-e8590c"></a>
   <a href="https://clawhub.ai/dong845/skills/job-hunt"><img alt="ClawHub：job-hunt" src="https://img.shields.io/badge/ClawHub-job--hunt-0f766e"></a>
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="docs/assets/banner-zh.jpg" alt="job-hunt · 找岗位，改简历，练面试。" width="100%"></p>
 
-**给 Claude Code、Codex 以及 WorkBuddy 等 Agent 用的求职 Skill：读完整招聘页，只用你的真实经历改简历，由三个独立的 AI 评审把关，并帮你准备任何行业的面试。**
+**job-hunt 是一款通用求职 Skill，可以交给你常用的 AI Agent。它会读完整份招聘信息，只用你的真实经历改简历，请三个 AI 独立评审，还能帮你准备和练习面试。**
 
 - **只写你做过的事**：新内容都能追溯到你的简历或回答，原始档案不动；岗位要求而你没有的，列为差距。
 - **读完整岗位**：推荐的岗位逐条核对完整职位描述，读不到的标为待核实。
@@ -71,7 +71,7 @@
 
 ### 1. 安装并配置
 
-按[安装说明](#安装)装好完整的 job-hunt 后，直接在 Claude Code 或 Codex 里说出求职目标。比如你可以这样开始。
+按[安装说明](#安装)装好完整的 job-hunt 后，直接告诉你常用的 AI Agent 你想找什么工作。比如你可以这样开始。
 
 ```text
 用 job-hunt 帮我找上海的数据分析实习。请核对每周到岗天数、实习周期和投递入口，告诉我先投哪几家。
@@ -178,7 +178,7 @@ Agent 先验证 OpenCLI，确认不兼容后才使用内置 CDP 读取脚本。I
 
 ### 源档案和过程记录保存在哪里？
 
-本 Skill 默认使用 `~/.claude/job-profiles/` 作为共享存储位置。它不是 Claude Code 或 Codex 自带的目录，首次保存档案时会按需创建。两个 Agent 共用此位置以复用资料，也可用 `JOBHUNT_PROFILES_ROOT` 指定其他目录。支持按语言保存源档案，申请工作区按岗位分开，和交付给你的报告、简历分开保存。Markdown、适用时的 `.tex` 源码与检查记录用于后续修改和追溯，结构见 [REFERENCE.md](REFERENCE.md)。
+job-hunt 默认将档案保存在 `~/.claude/job-profiles/`，首次保存时会按需创建。同一台电脑上的不同 Agent 可以共用这份档案，也可以用 `JOBHUNT_PROFILES_ROOT` 指定其他目录。支持按语言保存源档案，申请工作区按岗位分开，和交付给你的报告、简历分开保存。Markdown、适用时的 `.tex` 源码与检查记录用于后续修改和追溯，结构见 [REFERENCE.md](REFERENCE.md)。
 
 文件保存在本地；模型调用和网页访问取决于所用 Agent 及其服务配置。
 

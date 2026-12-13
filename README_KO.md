@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="라이선스: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="Claude Code 및 Codex용" src="https://img.shields.io/badge/agents-Claude_Code_·_Codex-5b5bd6">
+  <a href="references/portability.md"><img alt="다양한 AI 에이전트에서 사용할 수 있는 구직 스킬" src="https://img.shields.io/badge/Skill-AI_Agents-5b5bd6"></a>
   <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="버전: v1.6.3" src="https://img.shields.io/badge/release-v1.6.3-1f883d"></a>
   <a href="https://skillhub.cn/skills/user_f486c577/best-job-hunt"><img alt="SkillHub: best-job-hunt" src="https://img.shields.io/badge/SkillHub-best--job--hunt-e8590c"></a>
   <a href="https://clawhub.ai/dong845/skills/job-hunt"><img alt="ClawHub: job-hunt" src="https://img.shields.io/badge/ClawHub-job--hunt-0f766e"></a>
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="docs/assets/banner-ko.jpg" alt="job-hunt · 채용 공고 검색부터 이력서 작성과 면접 연습까지" width="100%"></p>
 
-**Claude Code, Codex, WorkBuddy 등 Agent용 취업 Skill: 공고 전문을 읽고, 실제 경험만으로 이력서를 고치며, 서로 독립된 세 AI 검토로 확인하고, 어떤 직종이든 면접 준비를 돕습니다.**
+**job-hunt는 평소 사용하는 AI 에이전트와 함께 쓸 수 있는 구직 스킬입니다. 채용 공고 전체를 읽고 실제 경험만으로 이력서를 다듬습니다. 세 AI가 각자 독립적으로 이력서를 검토하고, 어떤 직종이든 면접을 준비할 수 있도록 돕습니다.**
 
 - **실제로 한 일만**: 새로 쓴 내용은 모두 원래 이력서나 사용자의 답변까지 추적할 수 있고, 원본 프로필은 수정하지 않습니다. 공고가 요구하지만 없는 것은 부족한 점으로 정리합니다.
 - **공고 전문 확인**: 최종 추천 공고는 전체 직무 설명과 대조하고, 읽지 못한 공고는 미확인으로 표시합니다.
@@ -71,7 +71,7 @@
 
 ### 1. 설치와 설정
 
-[설치](#설치) 안내에 따라 Skill 전체를 설치한 뒤 Claude Code나 Codex에 원하는 일을 바로 요청하세요.
+[설치](#설치) 안내에 따라 Skill 전체를 설치한 뒤 평소 사용하는 AI 에이전트에 어떤 일을 찾는지 알려 주세요.
 
 ```text
 job-hunt로 상하이에서 데이터 분석 인턴 자리를 찾아 주세요. 주당 출근 일수, 인턴 기간, 지원 방법을 확인하고 어디부터 지원하면 좋을지 알려 주세요.
@@ -178,7 +178,7 @@ Agent가 해당 정보원을 일시 중지하고 로그인이나 인증을 안�
 
 ### 원본 프로필과 작업 기록은 어디에 보관되나요?
 
-이 Skill은 기본 공유 저장 위치로 `~/.claude/job-profiles/`를 사용합니다. Claude Code나 Codex에 원래 포함된 폴더가 아니라 프로필을 저장할 때 필요에 따라 생성합니다. 두 Agent가 자료를 재사용하도록 같은 위치를 쓰며 `JOBHUNT_PROFILES_ROOT`로 바꿀 수 있습니다. 원본 프로필은 언어별로, 지원 작업 공간은 공고별로 나누고 전달된 보고서·이력서와 따로 보관합니다. Markdown, 해당하는 경우의 `.tex` 소스와 검사 기록은 이후 수정과 추적에 사용합니다. 구조는 [REFERENCE.md](REFERENCE.md)를 참고하세요.
+job-hunt는 프로필을 처음 저장할 때 공유 폴더 `~/.claude/job-profiles/`를 만듭니다. 같은 컴퓨터에서 여러 에이전트가 이 프로필을 함께 사용할 수 있습니다. `JOBHUNT_PROFILES_ROOT`로 저장 위치를 변경할 수 있습니다. 원본 프로필은 언어별로, 지원 작업 공간은 공고별로 나누고 전달된 보고서·이력서와 따로 보관합니다. Markdown, 해당하는 경우의 `.tex` 소스와 검사 기록은 이후 수정과 추적에 사용합니다. 구조는 [REFERENCE.md](REFERENCE.md)를 참고하세요.
 
 파일은 로컬에 저장됩니다. 모델 호출과 웹 접근은 사용하는 Agent 및 서비스 설정에 따라 이루어집니다.
 

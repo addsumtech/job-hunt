@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="For Claude Code and Codex" src="https://img.shields.io/badge/agents-Claude_Code_·_Codex-5b5bd6">
+  <a href="references/portability.md"><img alt="A job-search skill for AI agents" src="https://img.shields.io/badge/Skill-AI_Agents-5b5bd6"></a>
   <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="Release: v1.6.3" src="https://img.shields.io/badge/release-v1.6.3-1f883d"></a>
   <a href="https://skillhub.cn/skills/user_f486c577/best-job-hunt"><img alt="SkillHub: best-job-hunt" src="https://img.shields.io/badge/SkillHub-best--job--hunt-e8590c"></a>
   <a href="https://clawhub.ai/dong845/skills/job-hunt"><img alt="ClawHub: job-hunt" src="https://img.shields.io/badge/ClawHub-job--hunt-0f766e"></a>
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="docs/assets/banner.jpg" alt="job-hunt · Find roles. Tailor your CV. Practise interviews." width="100%"></p>
 
-**A job-search skill for Claude Code, Codex and other agents such as WorkBuddy: it reads the full posting, tailors your CV only from experience you really have, puts it past three independent AI reviewers, and prepares you for interviews in any field.**
+**job-hunt is a job-search skill for the AI agent you already use. It reads the full posting, tailors your CV using only your real experience, runs three independent AI reviews and helps you prepare for interviews in any field.**
 
 - **Only what you did**: every new line traces to your CV or your answers, and your original profile is never edited. What the role needs and you lack is listed as a gap.
 - **The full posting**: every recommended role is checked against its complete job description; one it cannot read is marked unverified.
@@ -71,7 +71,7 @@ Optional: it asks once for your GitHub, Google Scholar and personal website and 
 
 ### 1. Install and set up
 
-Follow [Install](#install) to install the full skill. Start with your goal in Claude Code or Codex.
+Follow [Install](#install) to install the complete skill, then tell your preferred AI agent what kind of work you want.
 
 ```text
 Use job-hunt to find data analyst internships in Shanghai. Check days on site, internship length and where to apply. Which should I apply to first?
@@ -178,7 +178,7 @@ The agent verifies OpenCLI first and uses the bundled CDP reader only after conf
 
 ### Where are source profiles and working files stored?
 
-This skill uses `~/.claude/job-profiles/` as its default shared store. It is not a built-in Claude Code or Codex directory; saving a profile creates it as needed. Both agents use the same location to reuse your data. Set `JOBHUNT_PROFILES_ROOT` to choose another directory. Source profiles can be stored by language, and applications have separate workspaces, apart from your delivered reports and CVs. Markdown, applicable `.tex` sources and check records support later edits and traceability. See [REFERENCE.md](REFERENCE.md) for the layout.
+job-hunt creates its shared profile folder, `~/.claude/job-profiles/`, when you first save a profile. Different agents on the same computer can reuse the same profiles. Set `JOBHUNT_PROFILES_ROOT` to choose another directory. Source profiles can be stored by language, and applications have separate workspaces, apart from your delivered reports and CVs. Markdown, applicable `.tex` sources and check records support later edits and traceability. See [REFERENCE.md](REFERENCE.md) for the layout.
 
 Files are stored locally; model calls and web access depend on your chosen agent and its service configuration.
 

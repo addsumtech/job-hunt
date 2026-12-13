@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="Para Claude Code y Codex" src="https://img.shields.io/badge/agents-Claude_Code_·_Codex-5b5bd6">
+  <a href="references/portability.md"><img alt="Una skill de búsqueda de empleo para agentes de IA" src="https://img.shields.io/badge/Skill-AI_Agents-5b5bd6"></a>
   <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="Versión: v1.6.3" src="https://img.shields.io/badge/release-v1.6.3-1f883d"></a>
   <a href="https://skillhub.cn/skills/user_f486c577/best-job-hunt"><img alt="SkillHub: best-job-hunt" src="https://img.shields.io/badge/SkillHub-best--job--hunt-e8590c"></a>
   <a href="https://clawhub.ai/dong845/skills/job-hunt"><img alt="ClawHub: job-hunt" src="https://img.shields.io/badge/ClawHub-job--hunt-0f766e"></a>
@@ -22,7 +22,7 @@
 
 <p align="center"><img src="docs/assets/banner-es.jpg" alt="job-hunt · Busca empleo, adapta tu CV y practica la entrevista." width="100%"></p>
 
-**Una skill de búsqueda de empleo para Claude Code, Codex y otros agentes como WorkBuddy: lee la oferta completa, adapta tu CV solo con experiencia real, lo somete a tres revisores de IA independientes y te prepara para entrevistas de cualquier sector.**
+**job-hunt es una skill de búsqueda de empleo que puedes usar con tu agente de IA habitual. Lee la oferta completa, adapta tu CV solo con tu experiencia real, lo somete a tres revisiones de IA independientes y te ayuda a preparar entrevistas en cualquier sector.**
 
 - **Solo lo que hiciste**: cada línea nueva remite a tu CV o a tus respuestas, y tu perfil original no se modifica. Lo que pide la oferta y te falta se presenta como carencia.
 - **La oferta completa**: cada oferta recomendada se contrasta con su descripción completa; la que no se puede leer queda sin verificar.
@@ -71,7 +71,7 @@ Opcional: pregunta una sola vez por tu GitHub, Google Scholar y web personal, y 
 
 ### 1. Instala y configura
 
-Sigue los pasos de [Instalación](#instalación) para instalar la skill completa. En Claude Code o Codex, empieza por lo que buscas.
+Sigue los pasos de [Instalación](#instalación) para instalar la skill completa. Después, dile a tu agente de IA habitual qué tipo de trabajo buscas.
 
 ```text
 Usa job-hunt para buscar prácticas de análisis de datos en Shanghái. Comprueba los días presenciales, la duración y cómo postularme. ¿Por cuáles empiezo?
@@ -178,7 +178,7 @@ Primero se verifica OpenCLI; el lector CDP incluido solo se usa tras confirmar u
 
 ### ¿Dónde se guardan los perfiles originales y los archivos de trabajo?
 
-Esta skill usa `~/.claude/job-profiles/` como almacenamiento compartido predeterminado. No es una carpeta incluida en Claude Code o Codex: se crea cuando es necesario al guardar un perfil. Ambos agentes comparten la ubicación para reutilizar tus datos; puedes cambiarla con `JOBHUNT_PROFILES_ROOT`. Los perfiles se conservan por idioma y las candidaturas tienen espacios de trabajo separados de los informes y CV entregados. Markdown, las fuentes `.tex` cuando correspondan y los registros de comprobación facilitan posteriores ediciones y trazabilidad. Consulta la estructura en [REFERENCE.md](REFERENCE.md).
+job-hunt crea la carpeta compartida `~/.claude/job-profiles/` cuando guardas tu primer perfil. Distintos agentes del mismo equipo pueden reutilizar los perfiles. Usa `JOBHUNT_PROFILES_ROOT` para elegir otra carpeta. Los perfiles se conservan por idioma y las candidaturas tienen espacios de trabajo separados de los informes y CV entregados. Markdown, las fuentes `.tex` cuando correspondan y los registros de comprobación facilitan posteriores ediciones y trazabilidad. Consulta la estructura en [REFERENCE.md](REFERENCE.md).
 
 Los archivos se almacenan localmente; las llamadas al modelo y el acceso web dependen del agente y la configuración de sus servicios.
 
