@@ -87,13 +87,17 @@ summary, inaccessible listing or repost to fill a slot.
 - **Ready to apply.** Point to the posting, explain how to apply there and
   name one experience to lead with. Follow the employer's submission
   instructions. Name a CV file only when it exists.
-- **Ask first.** Separate what the client can check now from what only the
-  employer can answer. Give a short message for use if a contact is listed.
-  Never invent a chat button, phone number or inbox. State what reply would
-  justify applying, how to submit then, and what to do if there is no way
-  to ask or no reply. Keep CV edits together after the deciding condition.
-- **Skip.** Name the deciding conflict. Do not ask the reader to contact
-  every employer or prepare work for a role already ruled out.
+- **Ask first.** In the opening, say what to do if the question cannot be
+  answered. An unresolved hard limit can warrant holding off. A preference
+  may be worth raising later. Separate what the client can check now from
+  what only the employer knows. Give a short message if a contact is listed.
+  Never invent a chat button, phone number or inbox. Explain which reply
+  would justify applying, how to submit then, and where to turn if nobody
+  replies. Keep CV edits together after the deciding condition.
+- **Skip.** Compare the requirement with the client's actual experience or
+  constraint. Mentioning a year of store management means little without
+  saying why training two colleagues does not establish it. Do not assign
+  outreach or preparation for a role already ruled out.
 
 Explain surprising rankings. A five-year requirement can be worth asking
 about when it includes retail projects the reader has worked on, while a
