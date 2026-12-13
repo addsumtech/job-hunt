@@ -56,20 +56,14 @@ Stop at login, verification or restricted content. A search hit alone is a lead.
   means the adjacent description was read repeatedly. Correct the crop or
   mark the unread slides. Ignore duplicate wrapping slides, avatars and
   recommendations. Keep only the useful question or observation in the advice.
-- **Douyin** — `search` returns the creator's caption in `desc`. Match the
-  video ID on the original page and check the relevant footage, speech or
-  subtitles. Prefer time-coded captions. If speech matters and accessible
-  playback has no captions, use the available local transcription tool on
-  that video's own audio without starting foreground playback. Match timestamps
-  to subtitles or listen back before relying on a detail. Check names, figures
-  and any stray words over music or silence. Record the portion checked and
-  whether it was heard, transcribed or only seen in frames. A timed chapter
-  outline is a summary. If playback is unavailable, say which caption or
-  chapter you could read and leave the footage and audio unverified. A media
-  request returning 403 does not establish a missing login or CAPTCHA.
-  Follow [user recovery](user-recovery.md) before further reads.
-  Treat a creator's interview account as a practice prompt, never as proof
-  of the employer's current policy.
+- **Douyin** — Use OpenCLI `search` only for supplementary leads. Read the
+  author's caption in `desc` and keep the source link in the research notes.
+  Skip video playback, downloads, frame extraction and transcription.
+  If the caption names an employer and role, look for the written posting on
+  the employer's careers site or a hiring platform. Check its location,
+  requirements, current status and application route there. Cite that posting
+  under its own source. Classify the video as `not_a_posting` in search
+  coverage. Interview tips and generic hiring advice stay out of vacancy lists.
 - **Toutiao** — OpenCLI 1.8.7 lacks a public keyword and article reader.
   Record that limitation and use the daily-browser fallback above. Choose
   资讯 on `so.toutiao.com` (`pd=information`). Pass the actual title link

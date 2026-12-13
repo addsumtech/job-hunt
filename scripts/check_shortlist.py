@@ -356,6 +356,10 @@ def _check_provenance(label, row, site, raw_texts):
             findings.append(
                 f"BAD_POSTING_URL: {label} url {url!r} is not an absolute HTTP(S) "
                 "posting URL.")
+        elif is_douyin_video(parsed):
+            findings.append(
+                f"VIDEO_NOT_POSTING: {label} links to a Douyin video. Use the original "
+                "written job posting and its own capture.")
         else:
             stem = url.split("?", 1)[0].split("#", 1)[0]
             if not any(stem in text for text in captures.values()):
@@ -392,6 +396,12 @@ def _check_provenance(label, row, site, raw_texts):
                 "acts on, and the capture this row cites does not support it — "
                 "copy what the adapter returned, or leave it empty.")
     return findings
+
+
+def is_douyin_video(url):
+    """OpenCLI search returns a video permalink alongside the author's caption."""
+    return ((url.hostname or "").removeprefix("www.") == "douyin.com"
+            and re.fullmatch(r"/video/[0-9]+/?", url.path) is not None)
 
 
 def linkedin_posting_id(url):

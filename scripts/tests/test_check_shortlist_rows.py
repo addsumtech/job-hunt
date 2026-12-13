@@ -114,6 +114,20 @@ def test_a_row_without_an_absolute_posting_url_fires(tmp_path, capsys, url, code
     assert code in codes(captured.out)
 
 
+@pytest.mark.parametrize("url, rejected", [
+    ("https://www.douyin.com/video/1234567890123456789", True),
+    ("https://douyin.com/video/1234567890123456789/?from=search", True),
+    ("https://jobs.bytedance.com/campus/position/1234567890123456789/detail", False),
+    ("https://example.org/video/1234567890123456789", False),
+])
+def test_captured_douyin_video_is_not_a_job_destination(url, rejected):
+    import json
+    row = {"source_id": "1234567890123456789", "title": "上海数据分析实习生", "url": url}
+    record = json.dumps({"desc": row["title"], "url": url}, ensure_ascii=False)
+    findings = cs._check_provenance("role", row, "search", {"search": {"search-1.json": record}})
+    assert codes("\n".join(findings)) == (["VIDEO_NOT_POSTING"] if rejected else [])
+
+
 def test_the_full_url_with_tracking_params_is_quiet(tmp_path, capsys):
     # Storing either the trimmed url or the adapter's full one must pass;
     # stripping tracking parameters is not evidence of fabrication.

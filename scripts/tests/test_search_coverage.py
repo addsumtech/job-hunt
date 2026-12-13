@@ -862,6 +862,21 @@ def test_an_article_lead_can_be_excluded_as_not_a_posting(tmp_path):
     assert gate.inspect(ws) == []
 
 
+def test_douyin_search_captions_do_not_require_video_reads_or_count_as_summary_jobs(tmp_path):
+    ws, data = build_for(tmp_path, "douyin")
+    video = {"desc": "IB Analyst interview tips", "url": "https://www.douyin.com/video/1234567890123456789"}
+    ref = {**capture(ws, [video], site="douyin"), "quote": video["desc"]}
+    close(ws, data, ref)
+    data["leads"] = [{"site": "douyin", "source_id": "1234567890123456789", "status": "excluded",
+                      "reason_code": "not_a_posting", "reason": "Interview advice", "evidence": ref}]
+    save(ws, data)
+    assert gate.inspect(ws) == []
+    data["leads"][0]["reason_code"] = "not_selected"
+    save(ws, data)
+    (ws / "report.md").write_text(f"Other roles: [IB Analyst]({video['url']})\n")
+    assert "not_a_posting" in " ".join(gate.inspect(ws))
+
+
 def test_a_relevant_lead_left_out_must_stay_visible_in_the_report(tmp_path):
     ws, data = build(tmp_path)
     rows = [{"id": "job-1001", "title": "IB Analyst", "url": "https://example.com/jobs/job-1001"}]

@@ -22,7 +22,7 @@ import journal
 import browser_budget
 from check_candidate_match import _quote_in_capture, _safe_path
 from check_opencli_result import IDENTITY_FIELD
-from check_shortlist import _contains_source_id, linkedin_posting_id, posting_url_key
+from check_shortlist import _contains_source_id, is_douyin_video, linkedin_posting_id, posting_url_key
 from record_browser_capture import read_retrieval_calls, validate_record, STOP_CLASSES
 from search_capture import ACTION as SEARCH_ACTION, validate_record as validate_search
 
@@ -579,6 +579,9 @@ def _inspect(workspace):
                         if link and link in report_links:
                             excluded_links.append((key, title, link))
                 if item["reason_code"] == "not_selected":
+                    if any(is_douyin_video(urlsplit(str(row.get("url") or "")))
+                           for _, _, row in observed[key]):
+                        raise ValueError("use not_a_posting for a Douyin video and check the written posting separately")
                     directory.extend((row.get("company"), title, row.get("url"))
                                      for _, title, row in observed[key])
                 # A bare id or a shared date in the path can belong to another
