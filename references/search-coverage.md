@@ -60,6 +60,12 @@ is for a reviewed careers catalog: record the catalog as a search capture,
 extract its candidate titles/links into rows, and give a concrete review reason
 for each direction. A detail page alone cannot close a source search.
 
+Omit Douyin unless the user specifically asks to search it in this consultation.
+Only that request permits a source such as
+`{id: dy, site: douyin, label: Douyin captions, method: search, requested_by_user: true}`.
+Never add it to fill a gap. A single shared post permits review of its caption
+only and does not authorize a platform search.
+
 For original WeChat links found during research, add a supplementary source
 `{id: articles, site: weixin, label: WeChat originals, method: article}`
 alongside a search or catalog source. By default this permits only OpenCLI

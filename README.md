@@ -71,13 +71,13 @@ Optional: it asks once for your GitHub, Google Scholar and personal website and 
 
 ### 1. Install and set up
 
-Choose an option in [Install](#install) below. Then tell the agent in Claude Code or Codex:
+Follow [Install](#install) to install the full skill. Start with your goal in Claude Code or Codex.
 
 ```text
-Set up job-hunt and start my task using my everyday browser.
+Use job-hunt to find data analyst internships in Shanghai. Check days on site, internship length and where to apply. Which should I apply to first?
 ```
 
-The agent checks and prepares dependencies, then explains any browser consent or site login you need to complete. No additional skill or browser extension is required.
+The agent [sets up and checks the tools](references/agent-setup.md#source-tools) it needs and verifies postings in your usual browser. If a page needs consent, login or verification, it tells you where to act. Reply “Done, continue” to resume. No additional skill or browser extension is required.
 
 ### 2. Share what you have
 

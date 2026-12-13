@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 import sys
+from urllib.parse import urlsplit
 import uuid
 
 import journal
@@ -69,7 +70,7 @@ def validate_record(record, workspace):
 
 def preflight(workspace, site, url='', command=None, query=None):
     """Check the owning round before a network read, not only at delivery."""
-    from check_search_coverage import FILE, _plan, _registrations, wechat_fallback_queries
+    from check_search_coverage import FILE, _plan, _registrations, check_source_request, wechat_fallback_queries
     from record_browser_capture import read_retrieval_calls, check_stop_order, validate_record as browser_record
     root = Path(workspace).resolve()
     if journal.corrupt_lines(root):
@@ -81,7 +82,13 @@ def preflight(workspace, site, url='', command=None, query=None):
     _registrations(root, plan)
     source = next((s for s in plan['sources'] if s['site'] == site), None)
     if source is None:
+        if site == 'douyin':
+            raise ValueError('UNPLANNED_SOURCE: skip Douyin unless the user explicitly asks to search it')
         raise ValueError(f'UNPLANNED_SOURCE: register {site} in this round before reading')
+    host = (urlsplit(url).hostname or '').rstrip('.')
+    if (host == 'douyin.com' or host.endswith('.douyin.com')) and site != 'douyin':
+        raise ValueError('UNPLANNED_SOURCE: a Douyin URL requires the requested douyin source')
+    check_source_request(source)
     if source['method'] == 'article' and command != 'download':
         if command != 'search' or query not in wechat_fallback_queries(plan, source['id']).values():
             raise ValueError('Use weixin download for originals or register the exact fallback query before weixin search')

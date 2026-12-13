@@ -38,7 +38,7 @@ The 2026-12-12 checks of LinkedIn, Upwork and Nowcoder ran registered reader fun
 
 ## Check, apply, revert
 
-`python scripts/opencli_compat.py --site indeed` is read-only; substitute `51job`,
+`python3 scripts/run_tool.py python scripts/opencli_compat.py --site indeed` is read-only. Substitute `51job`,
 `linkedin`, `upwork`, `nowcoder` or `boss` for those adapters. It checks the installed package version and exact source hashes.
 Unknown versions, official-source drift, or local edits are refused, not guessed
 at. Exact hashes of earlier patches shipped by this skill are recognized as
@@ -52,8 +52,8 @@ fixtures or a custom loader that actually reads that directory.
 For recognized source, the agent runs:
 
 ```sh
-python scripts/opencli_compat.py --site indeed --action apply
-opencli validate indeed
+python3 scripts/run_tool.py python scripts/opencli_compat.py --site indeed --action apply
+python3 scripts/run_tool.py opencli validate indeed
 ```
 
 The helper creates a local override from the installed adapter only when none
@@ -67,7 +67,7 @@ override would break its relative import of `../_shared/site-auth.js`.
 Revert only this skill's recognized edits:
 
 ```sh
-python scripts/opencli_compat.py --site indeed --action revert
+python3 scripts/run_tool.py python scripts/opencli_compat.py --site indeed --action revert
 ```
 
 The local override remains, with the original file contents. Use `opencli adapter

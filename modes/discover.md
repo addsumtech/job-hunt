@@ -394,7 +394,7 @@ onto another version. This local preparation performs no site reads and cannot
 reset a site's refusal. Browser fallback can use the site's own search box;
 it is not limited to Google or other search engines.
 
-Before Step 1, run `python3 scripts/doctor.py` and inspect the adapter's
+Before Step 1, run `python3 scripts/doctor.py` with `--discovery` and inspect the adapter's
 read help and actual transport. **OpenCLI is the initial backend, in CDP mode
 only.** The diagnostic probes the installed website browser factory offline;
 it never connects to an extension. Verify the selected live CDP endpoint and
@@ -456,11 +456,14 @@ answer comes back to an expired session.
 In WorkBuddy, send the first command as a separate Bash call with
 `run_in_background: true`; it does not exit while the session lives. Check
 `browser-session status` before the second command. Run the auth probe through the wrapper **without**
-`--workspace` and save it into the round yourself:
+`--workspace` and save it into the round yourself. Set `sites` to the comma-separated
+login adapters needed for this search, such as `boss,linkedin`. Skip the probe
+when none are needed and save `[]` in the file. Never probe every adapter.
+Douyin's creator login is unrelated to public captions.
 
 ```bash
 python3 scripts/run_tool.py browser-session start  # only if status calls for a fresh session
-python3 scripts/run_tool.py opencli auth status -f json > <ws>/raw/auth-status.json  # once connected
+python3 scripts/run_tool.py opencli auth status --site "$sites" -f json > <ws>/raw/auth-status.json  # once connected
 ```
 
 - `status: "logged_in"` — usable.
@@ -483,6 +486,10 @@ automatically before every recorded read; save it yourself only for a capture ma
 by another runner.
 
 ## Step 2 — choose sources
+
+Leave Douyin out of the plan unless the user explicitly asks to search it.
+Only then mark its source `requested_by_user: true`. Sparse results, an
+all-platform search or a role at Douyin do not turn it on.
 
 For domestic job discovery, read the WeChat coverage procedure in
 `references/supplementary-sources.md` now and include it in the source plan.
@@ -1055,7 +1062,7 @@ Trigger strings are data in `references/risk-control-signals.yaml`. Always `-f j
 always `--window background`, and **always branch on the exit code before you read stdout**.
 Never run a command whose published `access:` is `write`.
 
-Begin every discovery round with OpenCLI's offline CDP routing check (`scripts/doctor.py`).
+Begin every discovery round with OpenCLI's offline CDP routing check (`scripts/doctor.py --discovery`).
 If the one-way browser fallback is unavailable too, disclose the gap; do not switch back to
 OpenCLI for the same round.
 **READ `references/source-policy.md` before the first live retrieval of any run** and

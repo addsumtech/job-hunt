@@ -1,7 +1,7 @@
 # OpenCLI-first read-only browser fallback
 
 First inspect OpenCLI's version, read-adapter help and offline website CDP routing
-with `python3 scripts/doctor.py`. Do not run OpenCLI's extension-oriented health
+with `python3 scripts/doctor.py --discovery`. Do not run OpenCLI's extension-oriented health
 probe or instantiate Browser Bridge. The selection order is fixed:
 
 1. Use **OpenCLI** when the required read adapter actually uses CDP and the

@@ -71,13 +71,13 @@ Opcional: pregunta una sola vez por tu GitHub, Google Scholar y web personal, y 
 
 ### 1. Instala y configura
 
-Elige una opción en [Instalación](#instalación). Después, dile al agente en Claude Code o Codex:
+Sigue los pasos de [Instalación](#instalación) para instalar la skill completa. En Claude Code o Codex, empieza por lo que buscas.
 
 ```text
-Configura job-hunt y empieza mi tarea con mi navegador habitual.
+Usa job-hunt para buscar prácticas de análisis de datos en Shanghái. Comprueba los días presenciales, la duración y cómo postularme. ¿Por cuáles empiezo?
 ```
 
-El agente comprueba y prepara las dependencias, e indica qué permisos del navegador o inicios de sesión debes completar. No necesitas otra skill ni extensiones del navegador.
+El agente [instala y comprueba las herramientas](references/agent-setup.md#source-tools) que necesita y verifica las ofertas en tu navegador habitual. Si debes dar permiso, iniciar sesión o completar una verificación, te indica dónde hacerlo. Responde «Listo, continúa» para seguir. No necesitas otra skill ni extensiones del navegador.
 
 ### 2. Comparte lo que ya tienes
 

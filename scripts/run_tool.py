@@ -89,7 +89,9 @@ def main(argv=None):
     ap.add_argument("--browser", choices=("chrome", "edge"))
     ap.add_argument("--workspace", type=Path, help="owning discovery round; preregister its source plan")
     ap.add_argument("tool", choices=("python", "opencli", "anysearch", "browser", "browser-session"))
-    ap.add_argument("args", nargs=argparse.REMAINDER)
+    ap.add_argument("args", nargs=argparse.REMAINDER,
+                    help="Pass options after the tool name, e.g. opencli --version for an offline check "
+                         "or opencli auth status --site boss,linkedin for selected login checks.")
     args = ap.parse_args(argv)
     if args.workspace is not None:
         # The launcher must still start on an old system Python, so it does not
@@ -142,6 +144,14 @@ def main(argv=None):
         if args.tool == "opencli":
             # Help/version/offline factory checks need no browser consent.
             offline = not args.args or any(x in args.args for x in ("--help", "-h", "--version", "-V")) or args.args[0] in ("list", "validate")
+            if not offline and args.args[:2] == ["auth", "status"]:
+                # A missing or blank filter probes every adapter, including Douyin's creator account.
+                probe = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+                probe.add_argument("--site", default="")
+                selected, _ = probe.parse_known_args(args.args[2:])
+                sites = {s.strip().casefold() for s in selected.site.split(",") if s.strip()}
+                if not sites or "douyin" in sites:
+                    raise ValueError("Use --site with only the needed login adapters. Skip Douyin creator auth for captions.")
             if args.workspace and not offline:
                 from search_capture import preflight
                 from opencli_meta import access_for

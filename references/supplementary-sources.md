@@ -14,7 +14,7 @@ these routes; do not reconsider the provider when one of these sources is used:
 |---|---|
 | WeChat public accounts | OpenCLI `weixin download` for originals. If leads are missing, use OpenCLI `weixin search` on Sogou, then read the originals. |
 | Xiaohongshu | OpenCLI |
-| Douyin | OpenCLI |
+| Douyin (only on explicit user request) | OpenCLI `search` for captions |
 | Toutiao | OpenCLI |
 | Public web, news, employer websites, specialist verticals and specified domains | AnySearch HTTP API for search |
 | GitHub repositories, code, issues and PRs | `gh search` |
@@ -56,7 +56,11 @@ Stop at login, verification or restricted content. A search hit alone is a lead.
   means the adjacent description was read repeatedly. Correct the crop or
   mark the unread slides. Ignore duplicate wrapping slides, avatars and
   recommendations. Keep only the useful question or observation in the advice.
-- **Douyin** — Use OpenCLI `search` only for supplementary leads. Read the
+- **Douyin** — Skip it by default, even if other sources turn up no leads.
+  Do not suggest it or ask for permission to add it. A request to search
+  Douyin applies to the current task only. A link the user wants reviewed
+  limits the read to that post. Ignore links encountered during other research.
+  Use OpenCLI `search` only for supplementary leads. Read the
   author's caption in `desc` and keep the source link in the research notes.
   Skip video playback, downloads, frame extraction and transcription.
   If the caption names an employer and role, look for the written posting on
@@ -170,7 +174,7 @@ Use AnySearch vertical search for a relevant specialist question, and its
 `site:` search for public pages on a specified domain. Discover the supported
 vertical domains before using them. Neither route replaces original-job evidence.
 
-Other channels are outside the default search plan. Add one only for a concrete
+Unlisted channels are outside the default search plan. Add one only for a concrete
 information gap or an explicit user request, after checking that it serves the
 question. Do not expand into unrelated social, video or podcast research to make
 a report look comprehensive.

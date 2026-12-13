@@ -49,10 +49,11 @@ All five modes are live. Do not invent an alternate workflow or read the other
 four modes by default. A pasted complete posting is enough to assess it; do not
 start a new job search unless needed for the user's question.
 
-**Live job search:** First run `python3 scripts/run_tool.py browser-session status`
-from the skill root, before reading the mode or code. Follow the
-[browser hand-off](references/daily-browser.md). If Chrome asks for consent,
-say this immediately in the user's language; any reply that they are done is fine:
+**Live job search:** Before reading the mode, run
+`python3 scripts/run_tool.py browser-session status` from the skill root.
+If Python or the runtime is missing, follow [setup](references/agent-setup.md)
+and recheck. Follow [browser hand-off](references/daily-browser.md).
+On a consent prompt, tell the user immediately in their language:
 
 > In your usual Chrome window, find the connection prompt and click Allow (use the button text it shows). Tell me when you have, and I'll continue the search.
 
@@ -122,12 +123,12 @@ longer form.
 A weekly job email (set up, change, stop, or a scheduled run) follows
 [references/weekly-digest.md](references/weekly-digest.md).
 
-For a new machine or a missing required capability, read
-[references/agent-setup.md](references/agent-setup.md), prepare the private runtime
-with `scripts/setup_dependencies.py`, and run `scripts/doctor.py`. Reuse working
-dependencies. `doctor.py --install` installs Python packages only; a PATH probe
-does not prove a PDF engine works. Use `scripts/run_tool.py` for a prepared runtime.
-Do not set up discovery tools for an offline assessment or a small text edit.
+On first use or when a tool is missing, follow [setup by source](references/agent-setup.md).
+Run `python3 scripts/setup_dependencies.py` with Python 3.10+ and add
+`--discovery --browser chrome` (or `edge`) only for live research.
+Reuse working tools. For a job search, verify with `scripts/doctor.py --discovery`.
+For a CV or letter, use the full `scripts/doctor.py`. Continue the user's task.
+`doctor.py --install` installs Python packages only.
 
 **Run all Python through the wrapper after setup.** From the skill root,
 `python3 scripts/<x>.py …` in any example means
@@ -172,18 +173,16 @@ For a posting URL, read
 snippet or row count does not establish a complete, current posting. Keep the
 original link and distinguish a verified role from an unread lead.
 
-For discovery, use the prescribed OpenCLI-first path in `modes/discover.md` and
-read [references/supplementary-sources.md](references/supplementary-sources.md)
-before choosing sources. China discovery includes its targeted WeChat coverage.
-For missing WeChat leads, fall back to Sogou via OpenCLI `weixin search`.
-Public research supplements posting evidence; it does not replace it. Reuse the
-authorized CDP connection to the user's daily browser and existing login profile;
-use a separate browser only on explicit request. Never use browser extensions,
-close the daily browser or close the user's existing tabs.
+Follow `modes/discover.md` and [source selection](references/supplementary-sources.md).
+China searches include WeChat. For missing WeChat leads use Sogou via OpenCLI
+`weixin search`. Use Douyin (抖音) only on explicit request, never as a
+fallback. A shared post permits only its caption. Skip audio and video.
+Verify leads against original postings.
 
-Use one session for live OpenCLI and browser calls through the wrapper. Follow
-[references/daily-browser.md](references/daily-browser.md) for starting it in a
-WorkBuddy Bash background task and handling a disconnect.
+Reuse one wrapped CDP session in the user's daily browser and login profile.
+Use a separate browser only on explicit request. Never use browser extensions
+or close the user's browser or tabs. Follow [daily-browser.md](references/daily-browser.md)
+for WorkBuddy background startup and reconnection.
 
 When a job site needs login, name the site and window, then wait for the user (in their language):
 

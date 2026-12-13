@@ -21,8 +21,9 @@ Allowed by default, no disclosure needed:
 - Public employer career pages reachable without a login and without a bypass.
 - Search-engine results that point at public career pages.
 - `opencli <site> --help -f yaml` and `opencli list` — offline metadata.
-- `run_tool.py opencli auth status` — a live login probe using the
-  [shared browser session](daily-browser.md).
+- `run_tool.py opencli auth status --site <sites>` — check only the login
+  adapters needed for this task in the [shared browser session](daily-browser.md).
+  Skip Douyin creator auth. Public captions do not need it.
 - opencli read commands on adapters that have **no auth or login command**
   (`51job`, `indeed`: absent from `opencli auth status` entirely, and exposing no
   `login` command), within the caps below. This describes the adapter, not the

@@ -153,10 +153,31 @@ def test_windows_setup_does_not_suggest_linux_package_commands(monkeypatch):
 # ---- exit codes ------------------------------------------------------------
 
 def test_a_complete_machine_exits_0(monkeypatch, capsys):
-    monkeypatch.setattr(doctor, "checks", lambda: [
+    monkeypatch.setattr(doctor, "checks", lambda *, discovery: [
         {"what": "x", "ok": True, "cost": "c", "fix": "f", "auto": False}])
     assert doctor.main([]) == 0
     assert "Everything this skill needs is present" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("failed", [None, "report", "cdp"])
+def test_discovery_probes_report_and_cdp_without_optional_cv_tools(tmp_path, monkeypatch, capsys, failed):
+    import paths
+
+    monkeypatch.setattr(paths, "PROFILES_ROOT", tmp_path / "profiles")
+    monkeypatch.setattr(doctor, "choose_delivery_root", lambda runtime: tmp_path / "reports")
+    monkeypatch.setattr(doctor, "requirements", lambda: [])
+    monkeypatch.setattr(doctor, "opencli_tools", lambda: ("opencli", "node", ""))
+    monkeypatch.setattr(doctor, "can_use_opencli_cdp", lambda: (failed != "cdp", "routing"))
+    monkeypatch.setattr(doctor, "can_render_report", lambda: (failed != "report", "report probe"))
+    monkeypatch.setattr(doctor, "can_render_pdf", lambda: pytest.fail("CV renderer ran"))
+    monkeypatch.setattr(doctor, "find_cv_engine", lambda: pytest.fail("checked CV engine"))
+    monkeypatch.setattr(doctor, "office_binary", lambda: pytest.fail("checked LibreOffice"))
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: None)
+    assert doctor.fast_capabilities(discovery=True) == []
+    assert doctor.main(["--discovery"]) == (0 if failed is None else 1)
+    output = capsys.readouterr().out
+    assert "report probe" in output and "routing" in output
+    assert "pdftotext" not in output and "Everything this skill needs" not in output
 
 
 def test_blocked_downloads_passes_doctor_and_saves_fallback(tmp_path, monkeypatch, capsys):
@@ -190,7 +211,7 @@ def test_blocked_downloads_passes_doctor_and_saves_fallback(tmp_path, monkeypatc
 
 
 def test_a_missing_capability_exits_1_and_names_the_cost(monkeypatch, capsys):
-    monkeypatch.setattr(doctor, "checks", lambda: [
+    monkeypatch.setattr(doctor, "checks", lambda *, discovery: [
         {"what": "render a PDF", "ok": False,
          "cost": "PDF output unavailable", "fix": "brew install tectonic",
          "auto": False}])
@@ -203,7 +224,7 @@ def test_install_never_shells_out_for_a_system_binary(monkeypatch):
     """The guard that matters. `--install` on a machine missing only a LaTeX
     engine must run nothing at all."""
     ran = []
-    monkeypatch.setattr(doctor, "checks", lambda: [
+    monkeypatch.setattr(doctor, "checks", lambda *, discovery: [
         {"what": "render a PDF", "ok": False, "cost": "c",
          "fix": "brew install tectonic", "auto": False}])
     monkeypatch.setattr(doctor.subprocess, "run",
@@ -318,14 +339,14 @@ def test_the_fast_check_renders_nothing(monkeypatch):
 def test_entering_a_mode_records_and_reports_what_is_missing(tmp_path, monkeypatch, capsys):
     import enter_mode
     monkeypatch.setattr(enter_mode.doctor, "fast_capabilities",
-                        lambda: ["pdftotext", "opencli"])
+                        lambda *, discovery: ["opencli"] if discovery else ["pdftotext", "opencli"])
     assert enter_mode.main(["--workspace", str(tmp_path), "--mode", "discover"]) == 0
     err = capsys.readouterr().err
     assert "NOTICE_MISSING_CAPABILITIES" in err
-    assert "pdftotext" in err and "doctor.py" in err
+    assert "pdftotext" not in err and "doctor.py --discovery" in err
     import json
     rec = json.loads((tmp_path / "journal.jsonl").read_text(encoding="utf-8").strip())
-    assert rec["capabilities_missing"] == ["pdftotext", "opencli"]
+    assert rec["capabilities_missing"] == ["opencli"]
 
 
 def test_a_missing_capability_never_blocks_mode_entry(tmp_path, monkeypatch):
@@ -334,7 +355,7 @@ def test_a_missing_capability_never_blocks_mode_entry(tmp_path, monkeypatch):
     cost more than the missing capability does."""
     import enter_mode
     monkeypatch.setattr(enter_mode.doctor, "fast_capabilities",
-                        lambda: ["PDF rendering (pandoc + a LaTeX engine)"])
+                        lambda *, discovery: ["PDF rendering (pandoc + a LaTeX engine)"])
     assert enter_mode.main(["--workspace", str(tmp_path), "--mode", "apply"]) == 0
 
 
@@ -343,7 +364,7 @@ def test_a_complete_machine_leaves_an_empty_list_not_a_missing_field(tmp_path, m
     nothing missing — the same silence the mode_entry record exists to break."""
     import json
     import enter_mode
-    monkeypatch.setattr(enter_mode.doctor, "fast_capabilities", lambda: [])
+    monkeypatch.setattr(enter_mode.doctor, "fast_capabilities", lambda *, discovery: [])
     assert enter_mode.main(["--workspace", str(tmp_path), "--mode", "assess"]) == 0
     rec = json.loads((tmp_path / "journal.jsonl").read_text(encoding="utf-8").strip())
     assert rec["capabilities_missing"] == []
@@ -356,7 +377,7 @@ def test_the_skill_says_the_check_runs_automatically():
     assert "runs on its own, every mode entry" in t
     assert "NOTICE_MISSING_CAPABILITIES" in t
     src = (REPO / "scripts" / "enter_mode.py").read_text(encoding="utf-8")
-    assert "fast_capabilities()" in src
+    assert "fast_capabilities(discovery=discovery)" in src
     assert "NOTICE_MISSING_CAPABILITIES" in src
 
 

@@ -159,9 +159,17 @@ def _registrations(workspace, plan):
     return entries
 
 
+def check_source_request(source):
+    # Old signed plans remain readable, but cannot authorize new Douyin reads.
+    if source["site"].strip().casefold() == "douyin" and source.get("requested_by_user") is not True:
+        raise ValueError("Omit Douyin unless the user explicitly requested it (requested_by_user: true)")
+
+
 def record_plan(workspace):
     data = journal.load_yaml(workspace / FILE, dict)
     plan = _plan(data.get("plan"))
+    for source in plan["sources"]:
+        check_source_request(source)
     if journal.corrupt_lines(workspace):
         raise ValueError("search journal is corrupt")
     entries = [r for r in journal._records(workspace) if r.get("action") == ACTION]

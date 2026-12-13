@@ -92,6 +92,16 @@ def test_a_bad_runtime_gives_its_actual_error(tmp_path):
     assert "setup_dependencies.py" not in out.stderr
 
 
+@pytest.mark.parametrize("flags", [[], ["--site", " , "], ["--full", "--site=boss,douyin"]])
+def test_login_probe_never_checks_douyin_creator_account(tmp_path, monkeypatch, flags):
+    (tmp_path / "runtime.json").write_text(json.dumps({
+        "python": sys.executable, "node": "node", "opencli": str(tmp_path / "opencli/dist/src/main.js")}))
+    monkeypatch.setattr(run_tool, "run_prepared", lambda *a, **kw: pytest.fail("browser reached"))
+    with pytest.raises(ValueError, match="--site"):
+        run_tool.main(["--root", str(tmp_path), "--browser", "chrome", "opencli",
+                       "auth", "status", *flags])
+
+
 @pytest.mark.parametrize("output", [
     b'[{"site":"boss","status":"not_logged_in","checked":"full"},'
     b'{"site":"linkedin","status":"unknown","checked":"full"}]',

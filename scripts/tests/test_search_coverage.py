@@ -738,13 +738,13 @@ def test_capture_paths_cannot_escape_raw_directory(tmp_path):
 
 # --- 2026-09-19 review: real adapter row shapes and capture path spellings ---
 
-def build_for(tmp_path, site):
+def build_for(tmp_path, site, **source_fields):
     ws = tmp_path / "search"
     (ws / "raw").mkdir(parents=True)
     (ws / "brief.yaml").write_text("target_count: 18\n")
     (ws / "shortlist.yaml").write_text("rows: []\n")
     (ws / "report.md").write_text("Search report\n")
-    data = {"plan": {"sources": [{"id": "a", "site": site, "label": site, "method": "search"}],
+    data = {"plan": {"sources": [{"id": "a", "site": site, "label": site, "method": "search", **source_fields}],
                      "directions": [{"id": "ib", "label": "Investment banking", "query": "IB Analyst"}]},
             "checks": [], "leads": []}
     save(ws, data)
@@ -862,8 +862,43 @@ def test_an_article_lead_can_be_excluded_as_not_a_posting(tmp_path):
     assert gate.inspect(ws) == []
 
 
+def test_empty_results_do_not_authorize_a_douyin_fallback(tmp_path):
+    from search_capture import preflight
+    ws, data = build(tmp_path)
+    close(ws, data, capture(ws, []))
+    with pytest.raises(ValueError, match="UNPLANNED_SOURCE: skip Douyin"):
+        preflight(ws, "douyin", command="search")
+    with pytest.raises(ValueError, match="UNPLANNED_SOURCE"):
+        preflight(ws, "employer", "https://v.douyin.com/example/")
+    preflight(ws, "employer", "https://jobs.example.com/douyin/product-manager")
+    source = {"id": "social", "site": "douyin", "method": "search", "label": "Douyin"}
+    data["plan"]["sources"].append(source)
+    for fields in ({}, {"requested_by_user": False}, {"requested_by_user": "true"}):
+        source.update(fields)
+        save(ws, data)
+        with pytest.raises(ValueError, match="requested_by_user"):
+            gate.record_plan(ws)
+    source["requested_by_user"] = True
+    save(ws, data)
+    gate.record_plan(ws)
+    preflight(ws, "douyin", command="search")
+
+
+def test_prior_douyin_plan_can_be_reviewed_but_cannot_start_new_reads(tmp_path):
+    from search_capture import preflight
+    ws, data = build(tmp_path)
+    data["plan"]["sources"][0]["site"] = "douyin"
+    save(ws, data)
+    registration, = journal._records(ws)
+    rewrite_last_record(ws, **journal.sign_receipt({**registration, "plan": data["plan"]}))
+    close(ws, data, capture(ws, [], site="douyin"))
+    assert gate.inspect(ws) == []
+    with pytest.raises(ValueError, match="requested_by_user"):
+        preflight(ws, "douyin", command="search")
+
+
 def test_douyin_search_captions_do_not_require_video_reads_or_count_as_summary_jobs(tmp_path):
-    ws, data = build_for(tmp_path, "douyin")
+    ws, data = build_for(tmp_path, "douyin", requested_by_user=True)
     video = {"desc": "IB Analyst interview tips", "url": "https://www.douyin.com/video/1234567890123456789"}
     ref = {**capture(ws, [video], site="douyin"), "quote": video["desc"]}
     close(ws, data, ref)
