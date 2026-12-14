@@ -11,7 +11,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="许可证：MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
   <a href="references/portability.md"><img alt="适用于各类 AI Agent 的求职 Skill" src="https://img.shields.io/badge/Skill-AI_Agents-5b5bd6"></a>
-  <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="版本：v1.6.3" src="https://img.shields.io/badge/release-v1.6.3-1f883d"></a>
+  <a href="https://github.com/addsumtech/job-hunt/releases"><img alt="版本：v2.0.0" src="https://img.shields.io/badge/release-v2.0.0-1f883d"></a>
   <a href="https://skillhub.cn/skills/user_f486c577/best-job-hunt"><img alt="SkillHub：best-job-hunt" src="https://img.shields.io/badge/SkillHub-best--job--hunt-e8590c"></a>
   <a href="https://clawhub.ai/dong845/skills/job-hunt"><img alt="ClawHub：job-hunt" src="https://img.shields.io/badge/ClawHub-job--hunt-0f766e"></a>
 </p>
